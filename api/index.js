@@ -10,12 +10,10 @@ app.use(cors());
 app.use(express.json());
 
 // Ensure DB is connected before handling any requests
-let dbConnected = false;
 app.use(async (req, res, next) => {
   try {
-    if (!dbConnected) {
+    if (mongoose.connection.readyState !== 1) {
       await connectDB();
-      dbConnected = true;
     }
     next();
   } catch (error) {
@@ -28,11 +26,13 @@ import authRoutes from './routes/auth.js';
 import kitRoutes from './routes/kits.js';
 import userRoutes from './routes/users.js';
 import reportRoutes from './routes/reports.js';
+import mlRoutes from './routes/ml.js';
 
 app.use('/api/auth', authRoutes);
 app.use('/api/kits', kitRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/ml', mlRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

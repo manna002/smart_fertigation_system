@@ -19,9 +19,9 @@ const char* ssid     = "YOUR_WIFI_SSID";
 const char* password = "YOUR_WIFI_PASSWORD";
 
 // EMQX Cloud Credentials (TLS port 8883)
-const char* mqtt_server = "YOUR_EMQX_BROKER.emqxsl.com";
+const char* mqtt_server = "a601f090.aka.eu-central-1.emqxsl.com";
 const int   mqtt_port   = 8883;
-const char* mqtt_user   = "YOUR_MQTT_USERNAME";
+const char* mqtt_user   = "YOUR_MQTT_USERNAME"; // Set locally before flashing (do not commit passwords)
 const char* mqtt_pass   = "YOUR_MQTT_PASSWORD";
 
 // ==========================================

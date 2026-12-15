@@ -19,7 +19,7 @@ export default function FleetDashboard({ kits = [], mqttData = {}, selectedKitId
       <div className={styles.headerRow}>
         <div>
           <h2 className={styles.fleetTitle}>My Fertigation Kits Fleet</h2>
-          <p className={styles.fleetSub}>Select any unit to inspect full charts, timers, and solenoid valve controls.</p>
+          <p className={styles.fleetSub}>Select any unit to inspect full charts and solenoid valve controls.</p>
         </div>
         <span className={styles.kitCount}>{kits.length} {kits.length === 1 ? 'Kit' : 'Kits'}</span>
       </div>

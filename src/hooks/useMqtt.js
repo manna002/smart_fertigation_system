@@ -1,10 +1,29 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import mqtt from 'mqtt'
 
-// Allow fallback to the public broker during transition, but prefer Private Broker env vars
-const BROKER = (import.meta.env.VITE_MQTT_BROKER || 'wss://broker.hivemq.com:8884/mqtt').trim()
-const USERNAME = (import.meta.env.VITE_MQTT_USERNAME || '').trim()
-const PASSWORD = (import.meta.env.VITE_MQTT_PASSWORD || '').trim()
+const DEFAULT_BROKER = 'wss://broker.emqx.io:8084/mqtt'
+
+function resolveMqttConfig() {
+  const rawBroker = (import.meta.env.VITE_MQTT_BROKER || '').trim()
+  const rawUser = (import.meta.env.VITE_MQTT_USERNAME || '').trim()
+  const rawPass = (import.meta.env.VITE_MQTT_PASSWORD || '').trim()
+
+  let broker = DEFAULT_BROKER
+  if (rawBroker && !rawBroker.includes('<') && !rawBroker.includes('>')) {
+    try {
+      new URL(rawBroker)
+      broker = rawBroker
+    } catch {
+      console.warn('Invalid VITE_MQTT_BROKER URL, falling back to default public EMQX broker')
+    }
+  }
+
+  const username = rawUser && !rawUser.includes('<') ? rawUser : ''
+  const password = rawPass && !rawPass.includes('<') ? rawPass : ''
+  return { broker, username, password }
+}
+
+const { broker: BROKER, username: USERNAME, password: PASSWORD } = resolveMqttConfig()
 
 const CLIENT_ID = 'FUNAAB_DASH_' + Math.random().toString(16).slice(2, 8)
 
@@ -73,7 +92,14 @@ export default function useMqtt(kitId) {
     }
 
     console.log('Attempting to connect to MQTT Broker:', BROKER)
-    const client = mqtt.connect(BROKER, options)
+    let client
+    try {
+      client = mqtt.connect(BROKER, options)
+    } catch (err) {
+      console.error('Failed to initialize MQTT client:', err)
+      setConnected(false)
+      return
+    }
     clientRef.current = client
 
     client.on('connect', () => {

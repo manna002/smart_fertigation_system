@@ -5,7 +5,6 @@ import useFleetMqtt from '../hooks/useFleetMqtt'
 import SensorCards from '../components/SensorCards'
 import PumpControl from '../components/PumpControl'
 import ThresholdControl from '../components/ThresholdControl'
-import TimerSlots from '../components/TimerSlots'
 import RtcSetter from '../components/RtcSetter'
 import EventLog from '../components/EventLog'
 import AlertBanner from '../components/AlertBanner'
@@ -14,7 +13,8 @@ import FleetDashboard from '../components/FleetDashboard'
 import styles from './DashboardPage.module.css'
 
 import AnalysisPanel from '../components/AnalysisPanel'
-const TABS = ['Monitor', 'Fleet', 'Control', 'Timers', 'Analysis', 'Log']
+import AIAssistantPanel from '../components/AIAssistantPanel'
+const TABS = ['Monitor', 'Fleet', 'Control', 'Analysis', 'AI & ML', 'Log']
 
 export default function DashboardPage() {
   const { user, profile } = useAuth()
@@ -194,18 +194,10 @@ export default function DashboardPage() {
             />
           </div>
         )}
-        {tab === 'Timers' && (
-          <TimerSlots
-            kitId={selectedKitId}
-            timersJson={mqtt.timersJson}
-            publish={mqtt.publish}
-            connected={mqtt.connected}
-            user={user}
-            profile={profile}
-          />
-        )}
 
         {tab === 'Analysis' && <AnalysisPanel kitId={selectedKitId} />}
+
+        {tab === 'AI & ML' && <AIAssistantPanel kitId={selectedKitId} liveSensors={mqtt.sensors} />}
 
         {tab === 'Log' && (
           <EventLog logs={mqtt.logs} />

@@ -280,7 +280,7 @@ export default function LoginPage() {
               <button className={styles.linkBtn} onClick={() => switchMode('forgot')}>
                 Forgot password?
               </button>
-              <span className={styles.linkDot}>Â·</span>
+              <span className={styles.linkDot}>&middot;</span>
               <button className={styles.linkBtn} onClick={() => switchMode('signup')}>
                 Create an account
               </button>

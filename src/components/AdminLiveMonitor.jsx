@@ -3,7 +3,6 @@ import useMqtt from '../hooks/useMqtt'
 import SensorCards from '../components/SensorCards'
 import PumpControl from '../components/PumpControl'
 import ThresholdControl from '../components/ThresholdControl'
-import TimerSlots from '../components/TimerSlots'
 import RtcSetter from '../components/RtcSetter'
 import EventLog from '../components/EventLog'
 import AlertBanner from '../components/AlertBanner'
@@ -13,7 +12,7 @@ import styles from './AdminLiveMonitor.module.css'
 
 import AIAssistantPanel from '../components/AIAssistantPanel'
 import AnalysisPanel from '../components/AnalysisPanel'
-const TABS = ['Monitor', 'Control', 'Timers', 'Reports', 'Analysis', 'AI Assistant', 'Log']
+const TABS = ['Monitor', 'Control', 'Reports', 'Analysis', 'AI Assistant', 'Log']
 
 export default function AdminLiveMonitor({ kit, onBack }) {
   const mqtt = useMqtt(kit.kit_id)
@@ -99,23 +98,12 @@ export default function AdminLiveMonitor({ kit, onBack }) {
           </div>
         )}
 
-        {tab === 'Timers' && (
-          <TimerSlots
-            kitId={kit.kit_id}
-            timersJson={mqtt.timersJson}
-            publish={mqtt.publish}
-            connected={mqtt.connected}
-            user={adminUser}
-            profile={adminProfile}
-          />
-        )}
-
         {tab === 'Reports' && (
           <ReportsPanel kitId={kit.kit_id} />
         )}
 
         {tab === 'Analysis' && <AnalysisPanel kitId={kit.kit_id} />}
-        {tab === 'AI Assistant' && <AIAssistantPanel kitId={kit.kit_id} />}
+        {tab === 'AI Assistant' && <AIAssistantPanel kitId={kit.kit_id} liveSensors={mqtt.sensors} />}
 
         {tab === 'Log' && (
           <EventLog logs={mqtt.logs} />
