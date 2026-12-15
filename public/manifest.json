@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "short_name": "FUNAAB Fertigation",
+  "name": "FUNAAB Smart Fertigation System",
+  "description": "Federal University of Agriculture, Abeokuta - Smart Fertigation and Precision Agriculture Platform",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "/",
+  "scope": "/",
+  "background_color": "#ffffff",
+  "theme_color": "#16a34a",
+  "display": "standalone",
+  "orientation": "portrait",
+  "categories": ["agriculture", "productivity", "utilities"]
+}

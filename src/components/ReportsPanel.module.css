@@ -1,0 +1,110 @@
+.container {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  color: var(--text-main);
+}
+
+.headerRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.headerRow h3 {
+  margin: 0;
+  color: var(--blue);
+}
+
+.downloadBtn {
+  background: var(--green);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: 0.2s;
+}
+
+.downloadBtn:hover {
+  background: var(--green-hover);
+}
+
+.downloadBtn:disabled {
+  background: var(--border);
+  cursor: not-allowed;
+}
+
+.dateFilters {
+  display: flex;
+  align-items: flex-end;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.dateInputGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dateInputGroup label {
+  font-size: 0.85rem;
+  color: var(--text-main);
+}
+
+.dateInput {
+  background: var(--green);
+  border: 1px solid var(--green-dim);
+  color: #ffffff;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-family: inherit;
+  color-scheme: dark;
+}
+
+.refreshBtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--green);
+  color: #ffffff;
+  border: 1px solid var(--green-dim);
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: 0.2s;
+  height: 35px;
+}
+
+.refreshBtn:hover {
+  background: var(--green-dim);
+}
+
+.tableWrapper {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+.table th, .table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.table th {
+  color: var(--text-main);
+  font-weight: 500;
+}
+
+.table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
