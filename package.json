@@ -1,9 +1,10 @@
 {
-  "name": "manna-irrigation-dashboard",
+  "name": "funaab-smart-fertigation-dashboard",
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "api": "node api/index.js",
     "build": "vite build",
     "preview": "vite preview"
   },

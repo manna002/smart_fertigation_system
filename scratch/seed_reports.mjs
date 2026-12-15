@@ -2,8 +2,8 @@ import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import path from 'path';
 
-// Assuming run from project root, load env
-dotenv.config({ path: './api/.env' });
+// Assuming run from project root, load root .env
+dotenv.config();
 
 const sensorLogSchema = new mongoose.Schema({
   kitId: String,

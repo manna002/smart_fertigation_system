@@ -18,8 +18,8 @@ const String KIT_ID = "CLIENT-KIT-001";
 const char* ssid     = "YOUR_WIFI_SSID";
 const char* password = "YOUR_WIFI_PASSWORD";
 
-// HiveMQ Cloud Credentials
-const char* mqtt_server = "38e05df215734611956c17df00ca7e24.s1.eu.hivemq.cloud";
+// HiveMQ Cloud Credentials (from your new HiveMQ Cloud cluster)
+const char* mqtt_server = "YOUR_HIVEMQ_CLUSTER_URL.s1.eu.hivemq.cloud";
 const int   mqtt_port   = 8883;
 const char* mqtt_user   = "YOUR_MQTT_USERNAME";
 const char* mqtt_pass   = "YOUR_MQTT_PASSWORD";

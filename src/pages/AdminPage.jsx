@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import supabase from '../lib/supabase'
 import AdminUserTable from '../components/AdminUserTable'
 import ActivityFeed from '../components/ActivityFeed'
 import AdminKitsManager from '../components/AdminKitsManager'

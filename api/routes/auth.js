@@ -2,6 +2,7 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { getJwtSecret, requireAuth } from '../lib/auth.js';
 
 const router = express.Router();
 
@@ -12,9 +13,12 @@ router.post('/signup', async (req, res) => {
 
     // Validate admin code if creating admin
     if (accountType === 'admin') {
-      const validAdminCode = process.env.ADMIN_SIGNUP_CODE || 'funaab_admin_2026';
+      const validAdminCode = process.env.ADMIN_SIGNUP_CODE;
+      if (!validAdminCode) {
+        return res.status(500).json({ error: 'Server configuration error: ADMIN_SIGNUP_CODE is not set' });
+      }
       if (adminCode !== validAdminCode) {
-        return res.status(401).json({ error: 'Invalid admin code' });
+        return res.status(401).json({ error: 'Invalid Admin Access Code' });
       }
     }
 
@@ -74,7 +78,7 @@ router.post('/login', async (req, res) => {
 
     jwt.sign(
       payload,
-      process.env.JWT_SECRET || 'super_secret_funaab_key_2026',
+      getJwtSecret(),
       { expiresIn: '7d' },
       (err, token) => {
         if (err) throw err;
@@ -87,22 +91,8 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// Middleware to protect routes
-const auth = (req, res, next) => {
-  const token = req.header('x-auth-token');
-  if (!token) return res.status(401).json({ error: 'No token, authorization denied' });
-
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'super_secret_funaab_key_2026');
-    req.user = decoded.user;
-    next();
-  } catch (err) {
-    res.status(401).json({ error: 'Token is not valid' });
-  }
-};
-
 // Get current user profile
-router.get('/me', auth, async (req, res) => {
+router.get('/me', requireAuth, async (req, res) => {
   try {
     const user = await User.findById(req.user.id).select('-password');
     res.json(user);

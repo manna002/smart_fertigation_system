@@ -192,7 +192,7 @@ export default function LoginPage() {
               <input
                 type="text"
                 className={styles.input + ' ' + styles.inputAdmin}
-                placeholder="e.g. FUNAAB-2026 or ADM-001"
+                placeholder="Enter Pre-Registered Admin Access Code"
                 value={adminCode}
                 onChange={e => setAdminCode(e.target.value)}
                 required

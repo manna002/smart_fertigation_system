@@ -1,6 +1,6 @@
 import express from 'express';
 import Kit from '../models/Kit.js';
-import jwt from 'jsonwebtoken';
+import { requireAuth, requireAdmin } from '../lib/auth.js';
 
 const router = express.Router();
 
@@ -17,25 +17,9 @@ function normalizeKitId(raw) {
   return parts.join('-');
 }
 
-// Middleware to verify token
-const auth = (req, res, next) => {
-  const token = req.header('x-auth-token');
-  if (!token) return res.status(401).json({ error: 'No token provided' });
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'super_secret_funaab_key_2026');
-    req.user = decoded.user;
-    next();
-  } catch (error) {
-    res.status(401).json({ error: 'Invalid token' });
-  }
-};
-
 // GET /api/kits - Fetch all kits (Admin)
-router.get('/', auth, async (req, res) => {
+router.get('/', requireAuth, requireAdmin, async (req, res) => {
   try {
-    if (req.user.role !== 'admin') {
-      return res.status(403).json({ error: 'Not authorized' });
-    }
     const kits = await Kit.find().sort({ created_at: -1 });
     const formattedKits = kits.map(k => ({
       ...k._doc,
@@ -48,12 +32,8 @@ router.get('/', auth, async (req, res) => {
 });
 
 // POST /api/kits - Create a new kit (Admin)
-router.post('/', auth, async (req, res) => {
+router.post('/', requireAuth, requireAdmin, async (req, res) => {
   try {
-    if (req.user.role !== 'admin') {
-      return res.status(403).json({ error: 'Not authorized' });
-    }
-    
     const { name } = req.body;
     const kit_id = normalizeKitId(req.body.kit_id);
     if (!/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(kit_id)) {
@@ -78,12 +58,8 @@ router.post('/', auth, async (req, res) => {
 });
 
 // PUT /api/kits/:id - Assign kit to user (Admin)
-router.put('/:id', auth, async (req, res) => {
+router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
   try {
-    if (req.user.role !== 'admin') {
-      return res.status(403).json({ error: 'Not authorized' });
-    }
-    
     const { owner_id } = req.body;
     const kit = await Kit.findByIdAndUpdate(
       req.params.id, 
@@ -98,11 +74,8 @@ router.put('/:id', auth, async (req, res) => {
 });
 
 // DELETE /api/kits/:id - Delete a kit (Admin)
-router.delete('/:id', auth, async (req, res) => {
+router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
   try {
-    if (req.user.role !== 'admin') {
-      return res.status(403).json({ error: 'Not authorized' });
-    }
     await Kit.findByIdAndDelete(req.params.id);
     res.json({ success: true });
   } catch (error) {
@@ -111,7 +84,7 @@ router.delete('/:id', auth, async (req, res) => {
 });
 
 // GET /api/kits/my-kits - Fetch kits for logged in client
-router.get('/my-kits', auth, async (req, res) => {
+router.get('/my-kits', requireAuth, async (req, res) => {
   try {
     const kits = await Kit.find({ owner_id: req.user.id });
     // Make sure we map kit_id to kitId for the frontend backwards compatibility if needed
