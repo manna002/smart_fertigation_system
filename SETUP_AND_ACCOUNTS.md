@@ -1,22 +1,22 @@
 # FUNAAB Smart Fertigation System — Accounts & Deployment Guide
 
-This project is completely decoupled from the original template repository's accounts, secrets, and hardware endpoints. Follow the steps below to provision fresh accounts for the client and connect the full stack.
+This project is completely decoupled from the original template's credentials and MQTT topics, configured for **MongoDB Atlas**, **EMQX MQTT**, and **Vercel**.
 
 ---
 
-## 1. Accounts to Create
+## 1. Platform Stack
 
-1. **GitHub** (New repository for this client project)
-2. **MongoDB Atlas** (Free M0 cluster for users, kits, and `SensorLog` history)
-3. **HiveMQ Cloud** (Free Serverless MQTT cluster for ESP32 ↔ Dashboard communication)
-4. **Vercel** (Hosting for the React frontend, Express `/api` functions, and daily cron)
+1. **GitHub** — Fresh repository for this project.
+2. **MongoDB Atlas** — Can **reuse your existing MongoDB Atlas account/cluster**, using a **separate database name** (e.g. `smart_fertigation`) so data never mixes with the previous project.
+3. **EMQX Cloud** — New EMQX Serverless deployment for MQTT (`wss://...:8084/mqtt` for web/cron, MQTTS `8883` for ESP32).
+4. **Vercel** — New Vercel project connected to the fresh GitHub repo.
 
 ---
 
 ## 2. Step-by-Step Setup
 
 ### A. GitHub (Fresh Repository)
-1. Create a brand-new empty repository on the client's GitHub account (do **not** initialize with README or `.gitignore`).
+1. Create a brand-new empty repository on GitHub (do **not** initialize with README or `.gitignore`).
 2. Push this clean local repository:
    ```bash
    git remote add origin https://github.com/<USERNAME>/<NEW_REPO_NAME>.git
@@ -24,55 +24,56 @@ This project is completely decoupled from the original template repository's acc
    ```
    > `.env` is ignored by `.gitignore` and will **not** be pushed. Only `.env.example` is tracked.
 
-### B. MongoDB Atlas (New Database)
-1. Create a free cluster in MongoDB Atlas.
-2. Under **Database Access**, create a new database user + password (save both).
-3. Under **Network Access**, allow access from anywhere (`0.0.0.0/0`) so Vercel Serverless Functions can connect.
-4. Copy the connection string (`Drivers -> Node.js`):
+### B. MongoDB Atlas (Reusing Account Safely)
+You can keep the same MongoDB Atlas account and cluster without the two projects interfering:
+1. *(Recommended)* Under **Database Access**, create a new database user specifically for this project (or reuse an existing user).
+2. In your `MONGODB_URI` connection string, **set a unique database name after `.mongodb.net/`** (never leave it blank, or both projects would write to `test`):
    ```
-   mongodb+srv://<db_user>:<db_password>@<cluster>.mongodb.net/fertigation?retryWrites=true&w=majority
+   mongodb+srv://<db_user>:<db_password>@<cluster>.mongodb.net/smart_fertigation?retryWrites=true&w=majority
    ```
-   Paste this into `MONGODB_URI` in `.env` (for local testing) and in Vercel Environment Variables.
+3. Ensure **Network Access** includes `0.0.0.0/0` so Vercel Serverless Functions can connect.
+4. MongoDB will automatically create the `smart_fertigation` database (`users`, `kits`, `sensorlogs` collections) on first signup/log without touching your previous project's database.
 
-### C. HiveMQ Cloud (New MQTT Broker)
-1. Create a new **HiveMQ Cloud Serverless** cluster.
-2. Copy the cluster hostname (e.g., `xxxxxxxx.s1.eu.hivemq.cloud`).
-3. Under **Access Management**, create credentials (you can create separate credentials for ESP32, Dashboard, and Cron, or one shared admin credential with Publish/Subscribe permissions):
-   - **Web Dashboard / Vercel Cron (WebSockets TLS, port `8884`):**
-     - `VITE_MQTT_BROKER=wss://<cluster-host>:8884/mqtt`
-     - `VITE_MQTT_USERNAME=<username>`
-     - `VITE_MQTT_PASSWORD=<password>`
-     - `MQTT_BROKER=wss://<cluster-host>:8884/mqtt`
-     - `MQTT_USERNAME=<username>`
-     - `MQTT_PASSWORD=<password>`
-   - **ESP32 Firmware (`scratch/esp32_firmware.cpp`, TLS port `8883`):**
-     - `mqtt_server = "<cluster-host>"`
+### C. EMQX Cloud (New MQTT Broker)
+1. Create a new **EMQX Cloud Serverless** deployment.
+2. Copy the deployment's **Connect Address** (e.g., `xxxxxxxx.emqxsl.com`).
+3. Under **Access Control → Authentication**, add a username & password for your devices/dashboard.
+4. Configure the two connection types:
+   - **Web Dashboard & Vercel Cron (WebSocket Secure — Port `8084`, Path `/mqtt`):**
+     - `VITE_MQTT_BROKER=wss://<your-deployment>.emqxsl.com:8084/mqtt`
+     - `VITE_MQTT_USERNAME=<your-emqx-username>`
+     - `VITE_MQTT_PASSWORD=<your-emqx-password>`
+     - `MQTT_BROKER=wss://<your-deployment>.emqxsl.com:8084/mqtt`
+     - `MQTT_USERNAME=<your-emqx-username>`
+     - `MQTT_PASSWORD=<your-emqx-password>`
+   - **ESP32 Firmware (`scratch/esp32_firmware.cpp`, MQTTS TLS — Port `8883`):**
+     - `mqtt_server = "<your-deployment>.emqxsl.com"`
      - `mqtt_port = 8883`
-     - `mqtt_user = "<username>"`
-     - `mqtt_pass = "<password>"`
+     - `mqtt_user = "<your-emqx-username>"`
+     - `mqtt_pass = "<your-emqx-password>"`
 
 ### D. Vercel (Deployment & Environment Variables)
-1. Import the new GitHub repository into the client's **Vercel** account (Framework Preset: **Vite**).
+1. Import the new GitHub repository into **Vercel** (Framework Preset: **Vite**).
 2. In **Project Settings → Environment Variables**, add all keys from `.env.example`:
    - `MONGODB_URI`
-   - `JWT_SECRET` (a fresh 64-char random hex string — already generated in your local `.env`)
-   - `ADMIN_SIGNUP_CODE` (your private access code for registering admin/worker accounts)
-   - `CRON_SECRET` (random secret for `/api/reports/capture`)
+   - `JWT_SECRET`
+   - `ADMIN_SIGNUP_CODE`
+   - `CRON_SECRET`
    - `VITE_MQTT_BROKER`
    - `VITE_MQTT_USERNAME`
    - `VITE_MQTT_PASSWORD`
    - `MQTT_BROKER`
    - `MQTT_USERNAME`
    - `MQTT_PASSWORD`
-   > Note: Because `VITE_*` variables are baked into the frontend bundle at build time, redeploy if you change them.
+   > Because `VITE_*` variables are compiled into the frontend bundle at build time, trigger a **Redeploy** if you edit them later.
 
 ---
 
 ## 3. First Login & Hardware Provisioning
 
 1. Open the deployed Vercel URL → click **Create an account**.
-2. Select **Company Worker** (Admin), enter the `ADMIN_SIGNUP_CODE` from your `.env` / Vercel settings, and create the admin account.
+2. Select **Company Worker** (Admin), enter your `ADMIN_SIGNUP_CODE`, and create the admin account.
 3. Sign in to the **Admin Panel → Smart Kits Management**:
    - Register Kit ID: `CLIENT-KIT-001` (entering `Client-Kit-001` automatically normalizes to `CLIENT-KIT-001`).
    - Create a **Client** account and assign `CLIENT-KIT-001` to that client.
-4. Flash `scratch/esp32_firmware.cpp` onto the ESP32 with the new WiFi and HiveMQ credentials.
+4. Flash `scratch/esp32_firmware.cpp` onto the ESP32 with the WiFi and EMQX credentials.

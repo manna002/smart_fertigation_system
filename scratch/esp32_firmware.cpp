@@ -18,8 +18,8 @@ const String KIT_ID = "CLIENT-KIT-001";
 const char* ssid     = "YOUR_WIFI_SSID";
 const char* password = "YOUR_WIFI_PASSWORD";
 
-// HiveMQ Cloud Credentials (from your new HiveMQ Cloud cluster)
-const char* mqtt_server = "YOUR_HIVEMQ_CLUSTER_URL.s1.eu.hivemq.cloud";
+// EMQX Cloud Credentials (TLS port 8883)
+const char* mqtt_server = "YOUR_EMQX_BROKER.emqxsl.com";
 const int   mqtt_port   = 8883;
 const char* mqtt_user   = "YOUR_MQTT_USERNAME";
 const char* mqtt_pass   = "YOUR_MQTT_PASSWORD";
@@ -247,7 +247,7 @@ void checkMqttConnection() {
     Serial.println("Attempting MQTT connection...");
     String clientId = "FUNAAB-FERT-ESP32-" + String(random(0, 1000));
     if (mqtt.connect(clientId.c_str(), mqtt_user, mqtt_pass, getTopic("log").c_str(), 0, true, "Microcontroller Offline.")) {
-      Serial.println("Connected to HiveMQ Cloud!");
+      Serial.println("Connected to EMQX MQTT Broker!");
       mqtt.publish(getTopic("log").c_str(), "Microcontroller Online and Connected.", true);
       lastOnlineMs = millis();
       isOfflineFallback = false;
@@ -477,7 +477,7 @@ void setup() {
   dht.begin();
   setup_wifi();
 
-  espClient.setInsecure(); // Required for HiveMQ TLS
+  espClient.setInsecure(); // Allows TLS to EMQX without pinning Root CA (or use setCACert for production)
   mqtt.setServer(mqtt_server, mqtt_port);
   mqtt.setBufferSize(1024);
   mqtt.setCallback(mqttCallback);

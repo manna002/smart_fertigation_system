@@ -34,7 +34,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   // Let MQTT WebSockets and API requests bypass cache
   const url = event.request.url;
-  if (url.includes('/api/') || url.startsWith('ws') || url.includes('hivemq') || event.request.method !== 'GET') {
+  if (url.includes('/api/') || url.startsWith('ws') || url.includes('hivemq') || url.includes('emqx') || event.request.method !== 'GET') {
     return;
   }
   
