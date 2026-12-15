@@ -35,7 +35,7 @@ export default function AIAssistantPanel({ kitId, liveSensors = {} }) {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      content: `Hello! I am your FUNAAB Fertigation ML Assistant for ${kitId}. Ask about NPK levels, soil moisture forecasts, 12V solenoid recommendations, or model accuracy.`
+      content: `Hello! I am your FUNAAB Fertigation ML Assistant for ${kitId}. Ask about NPK levels, soil moisture forecasts, valve recommendations, or model accuracy.`
     }
   ]);
   const [input, setInput] = useState('');
@@ -193,20 +193,12 @@ export default function AIAssistantPanel({ kitId, liveSensors = {} }) {
         <div className={styles.panelBody}>
           <div className={styles.card}>
             <div className={styles.cardTitleRow}>
-              <h3>Fertigation ML Training (MongoDB)</h3>
-              <span className={`${styles.pill} ${model ? styles.pillOk : styles.pillWarn}`}>
-                {loadingStatus ? 'Loading...' : model ? 'Trained' : 'Untrained'}
-              </span>
+              <h3>Fertigation ML Training</h3>
             </div>
-            <p className={styles.desc}>
-              Trains a Ridge Multiple Linear Regression model on your stored MongoDB <code>SensorLog</code> records
-              (DHT Temp/Humidity, Capacitive Soil Moisture, and N/P/K) to forecast next-window soil moisture and
-              recommend 12V solenoid valve fertigation cycles.
-            </p>
 
             <div className={styles.metricsGrid}>
               <div className={styles.metricBox}>
-                <span className={styles.metricLabel}>MongoDB Records</span>
+                <span className={styles.metricLabel}>Stored Records</span>
                 <strong className={styles.metricVal}>{logCount}</strong>
               </div>
               <div className={styles.metricBox}>
@@ -226,7 +218,7 @@ export default function AIAssistantPanel({ kitId, liveSensors = {} }) {
             {model && (
               <div className={styles.metaNote}>
                 Last trained: <strong>{new Date(model.trainedAt).toLocaleString()}</strong> on{' '}
-                <strong>{model.sampleCount}</strong> logs ({model.pairCount} time-step pairs) · {model.algorithm}
+                <strong>{model.sampleCount}</strong> logs
               </div>
             )}
 
@@ -314,7 +306,7 @@ export default function AIAssistantPanel({ kitId, liveSensors = {} }) {
                 <div className={styles.resultHeader}>
                   <span className={`${styles.actionBadge} ${prediction.action === 'ACTUATE_SOLENOID' ? styles.actionOn : styles.actionHold}`}>
                     {prediction.action === 'ACTUATE_SOLENOID'
-                      ? `OPEN 12V SOLENOID (${prediction.recommendedDurationMin} min)`
+                      ? `OPEN VALVE (${prediction.recommendedDurationMin} min)`
                       : prediction.action === 'MONITOR'
                         ? `MONITOR (${prediction.recommendedDurationMin} min standby)`
                         : 'HOLD OFF — OPTIMAL'}
@@ -366,7 +358,7 @@ export default function AIAssistantPanel({ kitId, liveSensors = {} }) {
           <form className={styles.inputArea} onSubmit={handleSend}>
             <input
               type="text"
-              placeholder="Ask about NPK status, solenoid valve recommendation, or model accuracy..."
+              placeholder="Ask about NPK status, valve recommendation, or model accuracy..."
               value={input}
               onChange={(e) => setInput(e.target.value)}
               className={styles.textInput}

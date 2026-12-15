@@ -3,7 +3,6 @@ import useMqtt from '../hooks/useMqtt'
 import SensorCards from '../components/SensorCards'
 import PumpControl from '../components/PumpControl'
 import ThresholdControl from '../components/ThresholdControl'
-import RtcSetter from '../components/RtcSetter'
 import EventLog from '../components/EventLog'
 import AlertBanner from '../components/AlertBanner'
 import SensorChart from '../components/SensorChart'
@@ -83,13 +82,9 @@ export default function AdminLiveMonitor({ kit, onBack }) {
               kitId={kit.kit_id}
               threshLow={mqtt.threshLow}
               threshHigh={mqtt.threshHigh}
-              publish={mqtt.publish}
-              connected={mqtt.connected}
-              user={adminUser}
-              profile={adminProfile}
-            />
-            <RtcSetter
-              kitId={kit.kit_id}
+              threshN={mqtt.threshN}
+              threshP={mqtt.threshP}
+              threshK={mqtt.threshK}
               publish={mqtt.publish}
               connected={mqtt.connected}
               user={adminUser}

@@ -123,12 +123,12 @@ function evaluateFertigation(input, model) {
     const deficit = Math.max(0, 55 - Math.min(moist, predictedNextMoisture));
     recommendedDurationMin = Math.min(30, Math.max(5, Math.round(deficit * 0.45 + deficientNutrients.length * 3)));
     rationale = deficientNutrients.length > 0
-      ? `Soil moisture is low (${moist}%, projected ${predictedNextMoisture}%) and ${deficientNutrients.join(', ')} are below target. Open the 12V solenoid valve for ${recommendedDurationMin} min with nutrient mix.`
-      : `Soil moisture is low (${moist}%, projected ${predictedNextMoisture}%). Open the 12V solenoid valve for ${recommendedDurationMin} min to restore root-zone hydration.`;
+      ? `Soil moisture is low (${moist}%, projected ${predictedNextMoisture}%) and ${deficientNutrients.join(', ')} below target. Open the valve for ${recommendedDurationMin} min with nutrient mix.`
+      : `Soil moisture is low (${moist}%, projected ${predictedNextMoisture}%). Open the valve for ${recommendedDurationMin} min to restore root-zone hydration.`;
   } else if (deficientNutrients.length > 0 && moist < 65) {
     action = 'ACTUATE_SOLENOID';
     recommendedDurationMin = Math.min(15, 5 + deficientNutrients.length * 3);
-    rationale = `Moisture is adequate (${moist}%), but ${deficientNutrients.join(', ')} are low. Run a short ${recommendedDurationMin}-min nutrient dosing cycle via the 12V solenoid valve.`;
+    rationale = `Moisture is adequate (${moist}%), but ${deficientNutrients.join(', ')} below target. Run a short ${recommendedDurationMin}-min nutrient dosing cycle via the valve.`;
   } else if (moist < 48 && temp > 32) {
     action = 'MONITOR';
     recommendedDurationMin = 5;
@@ -359,7 +359,7 @@ router.post('/chat/:kitId', async (req, res) => {
           : 'All three macronutrients are within healthy agronomic ranges.');
     } else if (q.includes('valve') || q.includes('solenoid') || q.includes('fertigat') || q.includes('water') || q.includes('moist')) {
       reply = `Soil moisture is ${current.moisture}% (ML projected next window: ${pred.predictedNextMoisture}%, delta ${pred.moistureDelta >= 0 ? '+' : ''}${pred.moistureDelta}%). ` +
-        `12V Solenoid recommendation: ${pred.action} (${pred.recommendedDurationMin} min). ${pred.rationale}`;
+        `Valve recommendation: ${pred.action === 'ACTUATE_SOLENOID' ? 'OPEN VALVE' : pred.action} (${pred.recommendedDurationMin} min). ${pred.rationale}`;
     } else if (q.includes('model') || q.includes('accuracy') || q.includes('train') || q.includes('metric')) {
       reply = model
         ? `Your ${model.algorithm} model for ${kitId} was trained on ${model.sampleCount} MongoDB SensorLog records (${model.pairCount} time-step pairs). Metrics: MAE = ${model.metrics.mae}%, RMSE = ${model.metrics.rmse}%, R² = ${model.metrics.r2}.`

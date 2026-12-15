@@ -29,13 +29,13 @@ export default function PumpControl({ kitId, relayState, mode, publish, connecte
     publish(`${kitId}/relay/state`, cmd)
     if (user) {
       const action = cmd === 'ON' ? 'VALVE_ON' : cmd === 'OFF' ? 'VALVE_OFF' : 'VALVE_TOGGLE'
-      logActivity(user.id, user.email, action, `12V Solenoid Valve ${cmd}`, profile?.device_id || kitId)
+      logActivity(user.id, user.email, action, `Valve ${cmd}`, profile?.device_id || kitId)
     }
   }
 
   return (
     <div className={styles.card}>
-      <div className={styles.title}>Solenoid Valve &amp; Mode Control</div>
+      <div className={styles.title}>Valve &amp; Mode Control</div>
 
       {/* MODE SELECTOR */}
       <div className={styles.section}>
@@ -54,11 +54,11 @@ export default function PumpControl({ kitId, relayState, mode, publish, connecte
         </div>
       </div>
 
-      {/* 12V SOLENOID VALVE */}
+      {/* VALVE */}
       <div className={styles.section}>
         <div className={styles.label}>
           <Droplet size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '6px' }} />
-          12V Solenoid Valve (Fertigation Relay)
+          Valve
         </div>
         <div className={styles.pumpRow}>
           <div className={`${styles.pumpIndicator} ${relayState === 'ON' ? styles.pumpOn : styles.pumpOff}`}>
@@ -67,14 +67,14 @@ export default function PumpControl({ kitId, relayState, mode, publish, connecte
           </div>
           {!isManual && (
             <div className={styles.autoNote}>
-              Solenoid valve controlled by {mode} mode
+              Valve controlled by {mode} mode
             </div>
           )}
         </div>
 
         {isManual && (
           <div className={styles.switchWrapper}>
-            <span className={styles.switchLabel}>Valve Power (12V Relay)</span>
+            <span className={styles.switchLabel}>Valve Power</span>
             <label className={`${styles.switch} ${!connected ? styles.disabled : ''}`}>
               <input
                 type="checkbox"

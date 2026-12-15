@@ -72,7 +72,7 @@ export default function SensorCards({ sensors, relayState, mode }) {
       <div className={styles.statusRow}>
         <div className={`${styles.statusPill} ${relayState === 'ON' ? styles.pumpOn : styles.pumpOff}`}>
           <span className={styles.pillDot} />
-          12V Solenoid Valve {relayState}
+          Valve {relayState}
         </div>
         <div className={styles.statusPill} style={{ borderColor: 'var(--green-dim)', color: 'var(--green)' }}>
           {mode} MODE

@@ -5,7 +5,6 @@ import useFleetMqtt from '../hooks/useFleetMqtt'
 import SensorCards from '../components/SensorCards'
 import PumpControl from '../components/PumpControl'
 import ThresholdControl from '../components/ThresholdControl'
-import RtcSetter from '../components/RtcSetter'
 import EventLog from '../components/EventLog'
 import AlertBanner from '../components/AlertBanner'
 import SensorChart from '../components/SensorChart'
@@ -180,13 +179,9 @@ export default function DashboardPage() {
               kitId={selectedKitId}
               threshLow={mqtt.threshLow}
               threshHigh={mqtt.threshHigh}
-              publish={mqtt.publish}
-              connected={mqtt.connected}
-              user={user}
-              profile={profile}
-            />
-            <RtcSetter
-              kitId={selectedKitId}
+              threshN={mqtt.threshN}
+              threshP={mqtt.threshP}
+              threshK={mqtt.threshK}
               publish={mqtt.publish}
               connected={mqtt.connected}
               user={user}

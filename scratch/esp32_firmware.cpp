@@ -62,12 +62,15 @@ struct SystemConfig {
   uint32_t  magic;
   float     threshLow;                   // Soil moisture ON threshold (%)
   float     threshHigh;                  // Soil moisture OFF threshold (%)
+  float     threshN;                     // Minimum Nitrogen (mg/kg)
+  float     threshP;                     // Minimum Phosphorus (mg/kg)
+  float     threshK;                     // Minimum Potassium (mg/kg)
   TimerSlot timers[MAX_TIMER_SLOTS];     // 7 Daily Fertigation Schedules
 };
 
 SystemConfig eepromConfig;
 #define EEPROM_ADDR  0
-#define EEPROM_MAGIC 0xABCD2026
+#define EEPROM_MAGIC 0xABCD2027
 
 // Display (1.3" IIC SH1106)
 U8G2_SH1106_128X64_NONAME_F_HW_I2C display(U8G2_R0);
@@ -93,6 +96,9 @@ bool   valveState        = false;    // 12V Solenoid Valve state
 
 float  thresholdLow      = 30.0;
 float  thresholdHigh     = 70.0;
+float  thresholdN        = 20.0;
+float  thresholdP        = 15.0;
+float  thresholdK        = 25.0;
 
 float  currentTemp       = 0.0;
 float  currentHum        = 0.0;
@@ -123,6 +129,9 @@ void saveConfigToEEPROM() {
   eepromConfig.magic      = EEPROM_MAGIC;
   eepromConfig.threshLow  = thresholdLow;
   eepromConfig.threshHigh = thresholdHigh;
+  eepromConfig.threshN    = thresholdN;
+  eepromConfig.threshP    = thresholdP;
+  eepromConfig.threshK    = thresholdK;
   EEPROM.put(EEPROM_ADDR, eepromConfig);
   EEPROM.commit();
 }
@@ -257,6 +266,9 @@ void checkMqttConnection() {
       mqtt.subscribe(getTopic("mode/state").c_str());
       mqtt.subscribe(getTopic("threshold/low").c_str());
       mqtt.subscribe(getTopic("threshold/high").c_str());
+      mqtt.subscribe(getTopic("threshold/n").c_str());
+      mqtt.subscribe(getTopic("threshold/p").c_str());
+      mqtt.subscribe(getTopic("threshold/k").c_str());
       mqtt.subscribe(getTopic("timers/set").c_str());
       mqtt.subscribe(getTopic("timers/clearall").c_str());
       mqtt.subscribe(getTopic("time/set").c_str());
@@ -267,6 +279,9 @@ void checkMqttConnection() {
       mqtt.publish(getTopic("mode/state").c_str(), currentMode.c_str(), true);
       mqtt.publish(getTopic("threshold/low").c_str(), String((int)thresholdLow).c_str(), true);
       mqtt.publish(getTopic("threshold/high").c_str(), String((int)thresholdHigh).c_str(), true);
+      mqtt.publish(getTopic("threshold/n").c_str(), String((int)thresholdN).c_str(), true);
+      mqtt.publish(getTopic("threshold/p").c_str(), String((int)thresholdP).c_str(), true);
+      mqtt.publish(getTopic("threshold/k").c_str(), String((int)thresholdK).c_str(), true);
       publishTimersState();
     }
   } else {
@@ -302,10 +317,14 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
   bool saveThresholds = false;
   if (topicStr == getTopic("threshold/low"))  { thresholdLow  = msgTemp.toFloat(); saveThresholds = true; }
   if (topicStr == getTopic("threshold/high")) { thresholdHigh = msgTemp.toFloat(); saveThresholds = true; }
+  if (topicStr == getTopic("threshold/n"))    { thresholdN    = msgTemp.toFloat(); saveThresholds = true; }
+  if (topicStr == getTopic("threshold/p"))    { thresholdP    = msgTemp.toFloat(); saveThresholds = true; }
+  if (topicStr == getTopic("threshold/k"))    { thresholdK    = msgTemp.toFloat(); saveThresholds = true; }
 
   if (saveThresholds) {
     saveConfigToEEPROM();
-    Serial.printf("[EEPROM] Saved thresholds: Low=%.1f High=%.1f\n", thresholdLow, thresholdHigh);
+    Serial.printf("[EEPROM] Saved thresholds: Low=%.1f High=%.1f N=%.1f P=%.1f K=%.1f\n",
+      thresholdLow, thresholdHigh, thresholdN, thresholdP, thresholdK);
   }
 
   // 4. TIMERS (Supports single-slot JSON object from dashboard OR full array)
@@ -437,11 +456,17 @@ void setup() {
     Serial.println("[EEPROM] Valid fertigation configuration restored from memory.");
     thresholdLow  = eepromConfig.threshLow;
     thresholdHigh = eepromConfig.threshHigh;
+    thresholdN    = eepromConfig.threshN;
+    thresholdP    = eepromConfig.threshP;
+    thresholdK    = eepromConfig.threshK;
   } else {
     Serial.println("[EEPROM] Formatting EEPROM with factory defaults...");
     eepromConfig.magic      = EEPROM_MAGIC;
     eepromConfig.threshLow  = 30.0f;
     eepromConfig.threshHigh = 70.0f;
+    eepromConfig.threshN    = 20.0f;
+    eepromConfig.threshP    = 15.0f;
+    eepromConfig.threshK    = 25.0f;
     for (int i = 0; i < MAX_TIMER_SLOTS; i++) {
       eepromConfig.timers[i].hour        = 6 + (i * 2);
       eepromConfig.timers[i].minute      = 0;
@@ -538,12 +563,16 @@ void loop() {
     }
   }
 
-  // 4. AUTONOMOUS & OFFLINE FAIL-SAFE ACTUATOR LOGIC (12V Solenoid Valve)
+  // 4. AUTONOMOUS & OFFLINE FAIL-SAFE ACTUATOR LOGIC (Valve)
   if (effectiveMode == "AUTO") {
-    if (currentMoisture <= thresholdLow && !valveState) {
-      setValveState(true, isOfflineFallback ? "Offline-Auto Moisture Low" : "Auto Moisture Low");
-    } else if (currentMoisture >= thresholdHigh && valveState) {
-      setValveState(false, isOfflineFallback ? "Offline-Auto Moisture High" : "Auto Moisture High");
+    bool npkLow = (currentN < thresholdN) || (currentP < thresholdP) || (currentK < thresholdK);
+    if ((currentMoisture <= thresholdLow || (npkLow && currentMoisture < thresholdHigh)) && !valveState) {
+      String reason = (currentMoisture <= thresholdLow)
+        ? (isOfflineFallback ? "Offline-Auto Moisture Low" : "Auto Moisture Low")
+        : (isOfflineFallback ? "Offline-Auto NPK Low" : "Auto NPK Low");
+      setValveState(true, reason);
+    } else if ((currentMoisture >= thresholdHigh || (!npkLow && currentMoisture > thresholdLow)) && valveState) {
+      setValveState(false, isOfflineFallback ? "Offline-Auto Target Reached" : "Auto Target Reached");
     }
   }
 

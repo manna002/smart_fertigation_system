@@ -42,8 +42,11 @@ export default function useMqtt(kitId) {
   })
   const [relayState,  setRelayState]  = useState('OFF')
   const [mode,        setMode]        = useState('MANUAL')
-  const [threshLow,   setThreshLow]   = useState('20')
-  const [threshHigh,  setThreshHigh]  = useState('60')
+  const [threshLow,   setThreshLow]   = useState('30')
+  const [threshHigh,  setThreshHigh]  = useState('70')
+  const [threshN,     setThreshN]     = useState('20')
+  const [threshP,     setThreshP]     = useState('15')
+  const [threshK,     setThreshK]     = useState('25')
   const [timersJson,  setTimersJson]  = useState(null)
   const [currentTime, setCurrentTime] = useState(null)
   const [logs,        setLogs]        = useState([])
@@ -74,6 +77,9 @@ export default function useMqtt(kitId) {
       `${base}/time/current`,
       `${base}/threshold/low`,
       `${base}/threshold/high`,
+      `${base}/threshold/n`,
+      `${base}/threshold/p`,
+      `${base}/threshold/k`,
       `${base}/timers/state`,
       `${base}/alert`,
       `${base}/log`,
@@ -158,6 +164,15 @@ export default function useMqtt(kitId) {
         case `${base}/threshold/high`:
           setThreshHigh(msg)
           break
+        case `${base}/threshold/n`:
+          setThreshN(msg)
+          break
+        case `${base}/threshold/p`:
+          setThreshP(msg)
+          break
+        case `${base}/threshold/k`:
+          setThreshK(msg)
+          break
         case `${base}/timers/state`:
           setTimersJson(msg)
           break
@@ -212,7 +227,7 @@ export default function useMqtt(kitId) {
 
   return {
     connected, sensors, relayState, mode,
-    threshLow, threshHigh, timersJson, currentTime,
+    threshLow, threshHigh, threshN, threshP, threshK, timersJson, currentTime,
     logs, alerts, feedback,
     tempHistory, moistHistory, humHistory, espStatus,
     publish,

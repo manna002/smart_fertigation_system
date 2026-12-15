@@ -19,7 +19,7 @@ export default function FleetDashboard({ kits = [], mqttData = {}, selectedKitId
       <div className={styles.headerRow}>
         <div>
           <h2 className={styles.fleetTitle}>My Fertigation Kits Fleet</h2>
-          <p className={styles.fleetSub}>Select any unit to inspect full charts and solenoid valve controls.</p>
+          <p className={styles.fleetSub}>Select any unit to inspect full charts and valve controls.</p>
         </div>
         <span className={styles.kitCount}>{kits.length} {kits.length === 1 ? 'Kit' : 'Kits'}</span>
       </div>
@@ -82,7 +82,7 @@ export default function FleetDashboard({ kits = [], mqttData = {}, selectedKitId
                 <div className={styles.metric}>
                   <FaWater className={live.relayState === 'ON' ? styles.iconGreen : styles.iconGray} />
                   <span>Valve {live.relayState || 'OFF'}</span>
-                  <small className={styles.metricLabel}>12V Solenoid</small>
+                  <small className={styles.metricLabel}>Valve</small>
                 </div>
               </div>
 
