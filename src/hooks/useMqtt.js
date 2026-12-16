@@ -44,9 +44,12 @@ export default function useMqtt(kitId) {
   const [mode,        setMode]        = useState('MANUAL')
   const [threshLow,   setThreshLow]   = useState('30')
   const [threshHigh,  setThreshHigh]  = useState('70')
-  const [threshN,     setThreshN]     = useState('20')
-  const [threshP,     setThreshP]     = useState('15')
-  const [threshK,     setThreshK]     = useState('25')
+  const [threshNMin,  setThreshNMin]  = useState('20')
+  const [threshNMax,  setThreshNMax]  = useState('50')
+  const [threshPMin,  setThreshPMin]  = useState('15')
+  const [threshPMax,  setThreshPMax]  = useState('45')
+  const [threshKMin,  setThreshKMin]  = useState('25')
+  const [threshKMax,  setThreshKMax]  = useState('65')
   const [timersJson,  setTimersJson]  = useState(null)
   const [currentTime, setCurrentTime] = useState(null)
   const [logs,        setLogs]        = useState([])
@@ -77,9 +80,12 @@ export default function useMqtt(kitId) {
       `${base}/time/current`,
       `${base}/threshold/low`,
       `${base}/threshold/high`,
-      `${base}/threshold/n`,
-      `${base}/threshold/p`,
-      `${base}/threshold/k`,
+      `${base}/threshold/n_min`,
+      `${base}/threshold/n_max`,
+      `${base}/threshold/p_min`,
+      `${base}/threshold/p_max`,
+      `${base}/threshold/k_min`,
+      `${base}/threshold/k_max`,
       `${base}/timers/state`,
       `${base}/alert`,
       `${base}/log`,
@@ -164,14 +170,23 @@ export default function useMqtt(kitId) {
         case `${base}/threshold/high`:
           setThreshHigh(msg)
           break
-        case `${base}/threshold/n`:
-          setThreshN(msg)
+        case `${base}/threshold/n_min`:
+          setThreshNMin(msg)
           break
-        case `${base}/threshold/p`:
-          setThreshP(msg)
+        case `${base}/threshold/n_max`:
+          setThreshNMax(msg)
           break
-        case `${base}/threshold/k`:
-          setThreshK(msg)
+        case `${base}/threshold/p_min`:
+          setThreshPMin(msg)
+          break
+        case `${base}/threshold/p_max`:
+          setThreshPMax(msg)
+          break
+        case `${base}/threshold/k_min`:
+          setThreshKMin(msg)
+          break
+        case `${base}/threshold/k_max`:
+          setThreshKMax(msg)
           break
         case `${base}/timers/state`:
           setTimersJson(msg)
@@ -227,7 +242,8 @@ export default function useMqtt(kitId) {
 
   return {
     connected, sensors, relayState, mode,
-    threshLow, threshHigh, threshN, threshP, threshK, timersJson, currentTime,
+    threshLow, threshHigh, threshNMin, threshNMax, threshPMin, threshPMax, threshKMin, threshKMax,
+    timersJson, currentTime,
     logs, alerts, feedback,
     tempHistory, moistHistory, humHistory, espStatus,
     publish,

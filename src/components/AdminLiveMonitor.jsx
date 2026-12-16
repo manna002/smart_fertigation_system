@@ -82,9 +82,12 @@ export default function AdminLiveMonitor({ kit, onBack }) {
               kitId={kit.kit_id}
               threshLow={mqtt.threshLow}
               threshHigh={mqtt.threshHigh}
-              threshN={mqtt.threshN}
-              threshP={mqtt.threshP}
-              threshK={mqtt.threshK}
+              threshNMin={mqtt.threshNMin}
+              threshNMax={mqtt.threshNMax}
+              threshPMin={mqtt.threshPMin}
+              threshPMax={mqtt.threshPMax}
+              threshKMin={mqtt.threshKMin}
+              threshKMax={mqtt.threshKMax}
               publish={mqtt.publish}
               connected={mqtt.connected}
               user={adminUser}

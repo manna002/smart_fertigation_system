@@ -179,9 +179,12 @@ export default function DashboardPage() {
               kitId={selectedKitId}
               threshLow={mqtt.threshLow}
               threshHigh={mqtt.threshHigh}
-              threshN={mqtt.threshN}
-              threshP={mqtt.threshP}
-              threshK={mqtt.threshK}
+              threshNMin={mqtt.threshNMin}
+              threshNMax={mqtt.threshNMax}
+              threshPMin={mqtt.threshPMin}
+              threshPMax={mqtt.threshPMax}
+              threshKMin={mqtt.threshKMin}
+              threshKMax={mqtt.threshKMax}
               publish={mqtt.publish}
               connected={mqtt.connected}
               user={user}

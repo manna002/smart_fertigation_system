@@ -62,15 +62,18 @@ struct SystemConfig {
   uint32_t  magic;
   float     threshLow;                   // Soil moisture ON threshold (%)
   float     threshHigh;                  // Soil moisture OFF threshold (%)
-  float     threshN;                     // Minimum Nitrogen (mg/kg)
-  float     threshP;                     // Minimum Phosphorus (mg/kg)
-  float     threshK;                     // Minimum Potassium (mg/kg)
+  float     threshNMin;                  // Nitrogen Min (mg/kg)
+  float     threshNMax;                  // Nitrogen Max (mg/kg)
+  float     threshPMin;                  // Phosphorus Min (mg/kg)
+  float     threshPMax;                  // Phosphorus Max (mg/kg)
+  float     threshKMin;                  // Potassium Min (mg/kg)
+  float     threshKMax;                  // Potassium Max (mg/kg)
   TimerSlot timers[MAX_TIMER_SLOTS];     // 7 Daily Fertigation Schedules
 };
 
 SystemConfig eepromConfig;
 #define EEPROM_ADDR  0
-#define EEPROM_MAGIC 0xABCD2027
+#define EEPROM_MAGIC 0xABCD2028
 
 // Display (1.3" IIC SH1106)
 U8G2_SH1106_128X64_NONAME_F_HW_I2C display(U8G2_R0);
@@ -96,9 +99,12 @@ bool   valveState        = false;    // 12V Solenoid Valve state
 
 float  thresholdLow      = 30.0;
 float  thresholdHigh     = 70.0;
-float  thresholdN        = 20.0;
-float  thresholdP        = 15.0;
-float  thresholdK        = 25.0;
+float  thresholdNMin     = 20.0;
+float  thresholdNMax     = 50.0;
+float  thresholdPMin     = 15.0;
+float  thresholdPMax     = 45.0;
+float  thresholdKMin     = 25.0;
+float  thresholdKMax     = 65.0;
 
 float  currentTemp       = 0.0;
 float  currentHum        = 0.0;
@@ -129,9 +135,12 @@ void saveConfigToEEPROM() {
   eepromConfig.magic      = EEPROM_MAGIC;
   eepromConfig.threshLow  = thresholdLow;
   eepromConfig.threshHigh = thresholdHigh;
-  eepromConfig.threshN    = thresholdN;
-  eepromConfig.threshP    = thresholdP;
-  eepromConfig.threshK    = thresholdK;
+  eepromConfig.threshNMin = thresholdNMin;
+  eepromConfig.threshNMax = thresholdNMax;
+  eepromConfig.threshPMin = thresholdPMin;
+  eepromConfig.threshPMax = thresholdPMax;
+  eepromConfig.threshKMin = thresholdKMin;
+  eepromConfig.threshKMax = thresholdKMax;
   EEPROM.put(EEPROM_ADDR, eepromConfig);
   EEPROM.commit();
 }
@@ -266,9 +275,12 @@ void checkMqttConnection() {
       mqtt.subscribe(getTopic("mode/state").c_str());
       mqtt.subscribe(getTopic("threshold/low").c_str());
       mqtt.subscribe(getTopic("threshold/high").c_str());
-      mqtt.subscribe(getTopic("threshold/n").c_str());
-      mqtt.subscribe(getTopic("threshold/p").c_str());
-      mqtt.subscribe(getTopic("threshold/k").c_str());
+      mqtt.subscribe(getTopic("threshold/n_min").c_str());
+      mqtt.subscribe(getTopic("threshold/n_max").c_str());
+      mqtt.subscribe(getTopic("threshold/p_min").c_str());
+      mqtt.subscribe(getTopic("threshold/p_max").c_str());
+      mqtt.subscribe(getTopic("threshold/k_min").c_str());
+      mqtt.subscribe(getTopic("threshold/k_max").c_str());
       mqtt.subscribe(getTopic("timers/set").c_str());
       mqtt.subscribe(getTopic("timers/clearall").c_str());
       mqtt.subscribe(getTopic("time/set").c_str());
@@ -277,11 +289,14 @@ void checkMqttConnection() {
       // Sync persisted state to dashboard
       mqtt.publish(getTopic("relay/state").c_str(), valveState ? "ON" : "OFF", true);
       mqtt.publish(getTopic("mode/state").c_str(), currentMode.c_str(), true);
-      mqtt.publish(getTopic("threshold/low").c_str(), String((int)thresholdLow).c_str(), true);
-      mqtt.publish(getTopic("threshold/high").c_str(), String((int)thresholdHigh).c_str(), true);
-      mqtt.publish(getTopic("threshold/n").c_str(), String((int)thresholdN).c_str(), true);
-      mqtt.publish(getTopic("threshold/p").c_str(), String((int)thresholdP).c_str(), true);
-      mqtt.publish(getTopic("threshold/k").c_str(), String((int)thresholdK).c_str(), true);
+      mqtt.publish(getTopic("threshold/low").c_str(),   String((int)thresholdLow).c_str(), true);
+      mqtt.publish(getTopic("threshold/high").c_str(),  String((int)thresholdHigh).c_str(), true);
+      mqtt.publish(getTopic("threshold/n_min").c_str(), String((int)thresholdNMin).c_str(), true);
+      mqtt.publish(getTopic("threshold/n_max").c_str(), String((int)thresholdNMax).c_str(), true);
+      mqtt.publish(getTopic("threshold/p_min").c_str(), String((int)thresholdPMin).c_str(), true);
+      mqtt.publish(getTopic("threshold/p_max").c_str(), String((int)thresholdPMax).c_str(), true);
+      mqtt.publish(getTopic("threshold/k_min").c_str(), String((int)thresholdKMin).c_str(), true);
+      mqtt.publish(getTopic("threshold/k_max").c_str(), String((int)thresholdKMax).c_str(), true);
       publishTimersState();
     }
   } else {
@@ -315,16 +330,19 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
 
   // 3. THRESHOLDS (Saved immediately to EEPROM)
   bool saveThresholds = false;
-  if (topicStr == getTopic("threshold/low"))  { thresholdLow  = msgTemp.toFloat(); saveThresholds = true; }
-  if (topicStr == getTopic("threshold/high")) { thresholdHigh = msgTemp.toFloat(); saveThresholds = true; }
-  if (topicStr == getTopic("threshold/n"))    { thresholdN    = msgTemp.toFloat(); saveThresholds = true; }
-  if (topicStr == getTopic("threshold/p"))    { thresholdP    = msgTemp.toFloat(); saveThresholds = true; }
-  if (topicStr == getTopic("threshold/k"))    { thresholdK    = msgTemp.toFloat(); saveThresholds = true; }
+  if (topicStr == getTopic("threshold/low"))   { thresholdLow  = msgTemp.toFloat(); saveThresholds = true; }
+  if (topicStr == getTopic("threshold/high"))  { thresholdHigh = msgTemp.toFloat(); saveThresholds = true; }
+  if (topicStr == getTopic("threshold/n_min")) { thresholdNMin = msgTemp.toFloat(); saveThresholds = true; }
+  if (topicStr == getTopic("threshold/n_max")) { thresholdNMax = msgTemp.toFloat(); saveThresholds = true; }
+  if (topicStr == getTopic("threshold/p_min")) { thresholdPMin = msgTemp.toFloat(); saveThresholds = true; }
+  if (topicStr == getTopic("threshold/p_max")) { thresholdPMax = msgTemp.toFloat(); saveThresholds = true; }
+  if (topicStr == getTopic("threshold/k_min")) { thresholdKMin = msgTemp.toFloat(); saveThresholds = true; }
+  if (topicStr == getTopic("threshold/k_max")) { thresholdKMax = msgTemp.toFloat(); saveThresholds = true; }
 
   if (saveThresholds) {
     saveConfigToEEPROM();
-    Serial.printf("[EEPROM] Saved thresholds: Low=%.1f High=%.1f N=%.1f P=%.1f K=%.1f\n",
-      thresholdLow, thresholdHigh, thresholdN, thresholdP, thresholdK);
+    Serial.printf("[EEPROM] Saved thresholds: Moist=%.0f-%.0f%% N=%.0f-%.0f P=%.0f-%.0f K=%.0f-%.0f\n",
+      thresholdLow, thresholdHigh, thresholdNMin, thresholdNMax, thresholdPMin, thresholdPMax, thresholdKMin, thresholdKMax);
   }
 
   // 4. TIMERS (Supports single-slot JSON object from dashboard OR full array)
@@ -456,17 +474,23 @@ void setup() {
     Serial.println("[EEPROM] Valid fertigation configuration restored from memory.");
     thresholdLow  = eepromConfig.threshLow;
     thresholdHigh = eepromConfig.threshHigh;
-    thresholdN    = eepromConfig.threshN;
-    thresholdP    = eepromConfig.threshP;
-    thresholdK    = eepromConfig.threshK;
+    thresholdNMin = eepromConfig.threshNMin;
+    thresholdNMax = eepromConfig.threshNMax;
+    thresholdPMin = eepromConfig.threshPMin;
+    thresholdPMax = eepromConfig.threshPMax;
+    thresholdKMin = eepromConfig.threshKMin;
+    thresholdKMax = eepromConfig.threshKMax;
   } else {
     Serial.println("[EEPROM] Formatting EEPROM with factory defaults...");
     eepromConfig.magic      = EEPROM_MAGIC;
     eepromConfig.threshLow  = 30.0f;
     eepromConfig.threshHigh = 70.0f;
-    eepromConfig.threshN    = 20.0f;
-    eepromConfig.threshP    = 15.0f;
-    eepromConfig.threshK    = 25.0f;
+    eepromConfig.threshNMin = 20.0f;
+    eepromConfig.threshNMax = 50.0f;
+    eepromConfig.threshPMin = 15.0f;
+    eepromConfig.threshPMax = 45.0f;
+    eepromConfig.threshKMin = 25.0f;
+    eepromConfig.threshKMax = 65.0f;
     for (int i = 0; i < MAX_TIMER_SLOTS; i++) {
       eepromConfig.timers[i].hour        = 6 + (i * 2);
       eepromConfig.timers[i].minute      = 0;
@@ -565,13 +589,15 @@ void loop() {
 
   // 4. AUTONOMOUS & OFFLINE FAIL-SAFE ACTUATOR LOGIC (Valve)
   if (effectiveMode == "AUTO") {
-    bool npkLow = (currentN < thresholdN) || (currentP < thresholdP) || (currentK < thresholdK);
-    if ((currentMoisture <= thresholdLow || (npkLow && currentMoisture < thresholdHigh)) && !valveState) {
+    bool npkLow  = (currentN < thresholdNMin) || (currentP < thresholdPMin) || (currentK < thresholdKMin);
+    bool npkHigh = (currentN >= thresholdNMax) || (currentP >= thresholdPMax) || (currentK >= thresholdKMax);
+
+    if ((currentMoisture <= thresholdLow || (npkLow && !npkHigh && currentMoisture < thresholdHigh)) && !valveState) {
       String reason = (currentMoisture <= thresholdLow)
         ? (isOfflineFallback ? "Offline-Auto Moisture Low" : "Auto Moisture Low")
-        : (isOfflineFallback ? "Offline-Auto NPK Low" : "Auto NPK Low");
+        : (isOfflineFallback ? "Offline-Auto NPK Below Min" : "Auto NPK Below Min");
       setValveState(true, reason);
-    } else if ((currentMoisture >= thresholdHigh || (!npkLow && currentMoisture > thresholdLow)) && valveState) {
+    } else if ((currentMoisture >= thresholdHigh || (npkHigh && currentMoisture > thresholdLow) || (!npkLow && currentMoisture > thresholdLow)) && valveState) {
       setValveState(false, isOfflineFallback ? "Offline-Auto Target Reached" : "Auto Target Reached");
     }
   }
