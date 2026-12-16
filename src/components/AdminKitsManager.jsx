@@ -120,7 +120,6 @@ export default function AdminKitsManager({ users }) {
     <div className={styles.container}>
       <div className={styles.header}>
         <h2>Kits Management</h2>
-        <p>Register new microcontrollers and assign them to clients</p>
       </div>
 
       <div className={styles.addForm}>

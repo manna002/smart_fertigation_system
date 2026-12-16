@@ -57,7 +57,6 @@ export default function AdminPage() {
     <div className={styles.page}>
       <div className={styles.pageHeader}>
         <h1 className={styles.pageTitle}>Admin Dashboard</h1>
-        <p className={styles.pageSub}>Monitor all client activities and manage hardware</p>
       </div>
 
       {/* Tabs */}

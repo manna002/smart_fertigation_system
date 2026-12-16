@@ -9,11 +9,12 @@ import EventLog from '../components/EventLog'
 import AlertBanner from '../components/AlertBanner'
 import SensorChart from '../components/SensorChart'
 import FleetDashboard from '../components/FleetDashboard'
+import ReportsPanel from '../components/ReportsPanel'
 import styles from './DashboardPage.module.css'
 
 import AnalysisPanel from '../components/AnalysisPanel'
 import AIAssistantPanel from '../components/AIAssistantPanel'
-const TABS = ['Monitor', 'Fleet', 'Control', 'Analysis', 'AI & ML', 'Log']
+const TABS = ['Monitor', 'Fleet', 'Control', 'Reports', 'Analysis', 'AI Assistant', 'Log']
 
 export default function DashboardPage() {
   const { user, profile } = useAuth()
@@ -193,9 +194,11 @@ export default function DashboardPage() {
           </div>
         )}
 
+        {tab === 'Reports' && <ReportsPanel kitId={selectedKitId} />}
+
         {tab === 'Analysis' && <AnalysisPanel kitId={selectedKitId} />}
 
-        {tab === 'AI & ML' && <AIAssistantPanel kitId={selectedKitId} liveSensors={mqtt.sensors} />}
+        {tab === 'AI Assistant' && <AIAssistantPanel kitId={selectedKitId} liveSensors={mqtt.sensors} />}
 
         {tab === 'Log' && (
           <EventLog logs={mqtt.logs} />
