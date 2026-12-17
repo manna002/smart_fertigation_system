@@ -3,7 +3,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
 
-import connectDB from './lib/mongodb.js';
+import connectDB from '../server/lib/mongodb.js';
 
 const app = express();
 app.use(cors());
@@ -22,12 +22,12 @@ app.use(async (req, res, next) => {
 });
 
 // Import routes
-import authRoutes from './routes/auth.js';
-import kitRoutes from './routes/kits.js';
-import userRoutes from './routes/users.js';
-import reportRoutes from './routes/reports.js';
-import mlRoutes from './routes/ml.js';
-import activityRoutes from './routes/activities.js';
+import authRoutes from '../server/routes/auth.js';
+import kitRoutes from '../server/routes/kits.js';
+import userRoutes from '../server/routes/users.js';
+import reportRoutes from '../server/routes/reports.js';
+import mlRoutes from '../server/routes/ml.js';
+import activityRoutes from '../server/routes/activities.js';
 
 app.use('/api/auth', authRoutes);
 app.use('/api/kits', kitRoutes);
