@@ -13,7 +13,6 @@ export default function AIAssistantPanel({ kitId, liveSensors = {} }) {
   const [model, setModel] = useState(null);
   const [logCount, setLogCount] = useState(0);
   const [loadingStatus, setLoadingStatus] = useState(true);
-  const [seeding, setSeeding] = useState(false);
   const [training, setTraining] = useState(false);
   const [trainError, setTrainError] = useState('');
   const [trainMsg, setTrainMsg] = useState('');
@@ -60,24 +59,9 @@ export default function AIAssistantPanel({ kitId, liveSensors = {} }) {
 
   useEffect(() => {
     loadStatus();
+    const timer = setInterval(loadStatus, 15000);
+    return () => clearInterval(timer);
   }, [loadStatus]);
-
-  const handleSeed = async () => {
-    setSeeding(true);
-    setTrainError('');
-    setTrainMsg('');
-    try {
-      const res = await fetch(`${API_URL}/ml/seed/${kitId}`, { method: 'POST' });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to seed data');
-      setTrainMsg(data.message);
-      await loadStatus();
-    } catch (err) {
-      setTrainError(err.message);
-    } finally {
-      setSeeding(false);
-    }
-  };
 
   const handleTrain = async () => {
     setTraining(true);
@@ -235,17 +219,9 @@ export default function AIAssistantPanel({ kitId, liveSensors = {} }) {
 
             <div className={styles.btnRow}>
               <button
-                className={styles.secondaryBtn}
-                onClick={handleSeed}
-                disabled={seeding || training}
-              >
-                <Database size={16} />
-                {seeding ? 'Seeding...' : 'Seed 42 Test Logs'}
-              </button>
-              <button
                 className={styles.primaryBtn}
                 onClick={handleTrain}
-                disabled={training || seeding}
+                disabled={training}
               >
                 <RefreshCw size={16} className={training ? styles.spin : ''} />
                 {training ? 'Training...' : model ? 'Re-Train ML Model' : 'Train ML Model'}

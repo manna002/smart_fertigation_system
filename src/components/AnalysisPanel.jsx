@@ -164,11 +164,6 @@ export default function AnalysisPanel({ kitId, liveSensors = null, connected = f
         potassium: toNum(s.potassium) ?? 0,
       };
       setLiveBuffer((prev) => [...prev.slice(-59), point]);
-
-      // Auto-persist a real snapshot to MongoDB every 60 seconds
-      if (Date.now() - lastAutoLogMsRef.current >= 60000) {
-        saveLiveSnapshot(true);
-      }
     };
 
     const initialTimer = setTimeout(pushSample, 400);
@@ -177,7 +172,7 @@ export default function AnalysisPanel({ kitId, liveSensors = null, connected = f
       clearTimeout(initialTimer);
       clearInterval(interval);
     };
-  }, [hasLiveReading, kitId, saveLiveSnapshot]);
+  }, [hasLiveReading, kitId]);
 
   useEffect(() => {
     if (!fromDate) {

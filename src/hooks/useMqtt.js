@@ -85,6 +85,53 @@ export default function useMqtt(kitId) {
   const [moistHistory,setMoistHistory]= useState([])
   const [humHistory,  setHumHistory]  = useState([])
 
+  const sensorsRef = useRef(sensors)
+  sensorsRef.current = sensors
+
+  // Continuously persist real-time ESP32 readings to MongoDB across all dashboard tabs
+  useEffect(() => {
+    if (!kitId) return
+    const baseUrl = import.meta.env.PROD
+      ? '/api'
+      : (import.meta.env.VITE_API_URL || 'http://localhost:5000/api')
+
+    const toNum = (v) => {
+      if (v === null || v === undefined || v === '') return null
+      const n = parseFloat(v)
+      return Number.isFinite(n) ? n : null
+    }
+
+    const saveLiveToDb = async () => {
+      const s = sensorsRef.current
+      const vals = [s.temperature, s.humidity, s.moisture, s.nitrogen, s.phosphorus, s.potassium]
+      if (!vals.some((v) => toNum(v) !== null)) return
+      try {
+        await fetch(`${baseUrl}/reports/log`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            kitId,
+            temperature: toNum(s.temperature) ?? 0,
+            humidity: toNum(s.humidity) ?? 0,
+            moisture: toNum(s.moisture) ?? 0,
+            nitrogen: toNum(s.nitrogen) ?? 0,
+            phosphorus: toNum(s.phosphorus) ?? 0,
+            potassium: toNum(s.potassium) ?? 0,
+          }),
+        })
+      } catch (err) {
+        console.warn('Auto-log to MongoDB failed:', err)
+      }
+    }
+
+    const firstTimer = setTimeout(saveLiveToDb, 5000)
+    const interval = setInterval(saveLiveToDb, 60000)
+    return () => {
+      clearTimeout(firstTimer)
+      clearInterval(interval)
+    }
+  }, [kitId])
+
   const addLog = useCallback((msg) => {
     const ts = new Date().toLocaleTimeString()
     setLogs(prev => {
