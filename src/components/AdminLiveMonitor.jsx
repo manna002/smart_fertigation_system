@@ -104,7 +104,7 @@ export default function AdminLiveMonitor({ kit, onBack }) {
         {tab === 'AI Assistant' && <AIAssistantPanel kitId={kit.kit_id} liveSensors={mqtt.sensors} />}
 
         {tab === 'Log' && (
-          <EventLog logs={mqtt.logs} />
+          <EventLog logs={mqtt.logs} onClear={mqtt.clearLogs} />
         )}
       </main>
     </div>

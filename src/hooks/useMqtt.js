@@ -27,10 +27,35 @@ const { broker: BROKER, username: USERNAME, password: PASSWORD } = resolveMqttCo
 
 const CLIENT_ID = 'FUNAAB_DASH_' + Math.random().toString(16).slice(2, 8)
 
+const THRESHOLD_LABELS = {
+  'threshold/low':   { label: 'Soil Moisture Min', unit: '%' },
+  'threshold/high':  { label: 'Soil Moisture Max', unit: '%' },
+  'threshold/n_min': { label: 'Nitrogen (N) Min', unit: ' mg/kg' },
+  'threshold/n_max': { label: 'Nitrogen (N) Max', unit: ' mg/kg' },
+  'threshold/p_min': { label: 'Phosphorus (P) Min', unit: ' mg/kg' },
+  'threshold/p_max': { label: 'Phosphorus (P) Max', unit: ' mg/kg' },
+  'threshold/k_min': { label: 'Potassium (K) Min', unit: ' mg/kg' },
+  'threshold/k_max': { label: 'Potassium (K) Max', unit: ' mg/kg' },
+}
+
+function loadSavedLogs(kitId) {
+  if (!kitId) return []
+  try {
+    const raw = localStorage.getItem(`funaab_event_logs_${kitId}`)
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed.slice(0, 150) : []
+  } catch {
+    return []
+  }
+}
+
 export default function useMqtt(kitId) {
   const clientRef = useRef(null)
   const markedOnlineRef = useRef(false)
-  
+  const prevRelayRef = useRef(null)
+  const prevModeRef = useRef(null)
+  const espOnlineLoggedRef = useRef(false)
+
   const [connected, setConnected]   = useState(false)
   const [sensors,   setSensors]     = useState({
     temperature: null,
@@ -52,7 +77,7 @@ export default function useMqtt(kitId) {
   const [threshKMax,  setThreshKMax]  = useState('65')
   const [timersJson,  setTimersJson]  = useState(null)
   const [currentTime, setCurrentTime] = useState(null)
-  const [logs,        setLogs]        = useState([])
+  const [logs,        setLogs]        = useState(() => loadSavedLogs(kitId))
   const [alerts,      setAlerts]      = useState([])
   const [feedback,    setFeedback]    = useState(null)
   const [espStatus,   setEspStatus]   = useState(null)
@@ -60,11 +85,44 @@ export default function useMqtt(kitId) {
   const [moistHistory,setMoistHistory]= useState([])
   const [humHistory,  setHumHistory]  = useState([])
 
+  const addLog = useCallback((msg) => {
+    const ts = new Date().toLocaleTimeString()
+    setLogs(prev => {
+      if (prev.length > 0 && prev[0].msg === msg && prev[0].ts === ts) return prev
+      const next = [{ ts, msg }, ...prev].slice(0, 150)
+      if (kitId) {
+        try {
+          localStorage.setItem(`funaab_event_logs_${kitId}`, JSON.stringify(next))
+        } catch {
+          // ignore storage quota errors
+        }
+      }
+      return next
+    })
+  }, [kitId])
+
+  const clearLogs = useCallback(() => {
+    setLogs([])
+    if (kitId) {
+      try {
+        localStorage.removeItem(`funaab_event_logs_${kitId}`)
+      } catch {
+        // ignore
+      }
+    }
+  }, [kitId])
+
+  // Load persisted logs when kitId changes
   useEffect(() => {
-    // If no kit is selected, don't connect yet
+    setLogs(loadSavedLogs(kitId))
+    prevRelayRef.current = null
+    prevModeRef.current = null
+    espOnlineLoggedRef.current = false
+  }, [kitId])
+
+  useEffect(() => {
     if (!kitId) return
-    
-    // Reset the online marker when kitId changes so it updates the new kit
+
     markedOnlineRef.current = false
 
     const base = kitId // dynamic topic base, e.g. "CLIENT-KIT-001"
@@ -97,7 +155,7 @@ export default function useMqtt(kitId) {
       clean: true,
       reconnectPeriod: 3000,
     }
-    
+
     if (USERNAME && PASSWORD) {
       options.username = USERNAME
       options.password = PASSWORD
@@ -116,22 +174,36 @@ export default function useMqtt(kitId) {
 
     client.on('connect', () => {
       console.log('Successfully connected to MQTT Broker!')
-      console.log('Subscribing to topics with base:', base)
       setConnected(true)
+      addLog(`[Connection] Connected to EMQX broker — monitoring ${base}`)
       TOPICS.forEach(t => {
         client.subscribe(t)
-        console.log('  Subscribed:', t)
       })
     })
 
-    client.on('disconnect', () => setConnected(false))
-    client.on('error', (err)  => { console.error('MQTT Error:', err); setConnected(false) })
-    client.on('offline', ()  => setConnected(false))
+    client.on('disconnect', () => {
+      setConnected(false)
+      addLog(`[Connection] Disconnected from EMQX broker (${base})`)
+    })
+    client.on('error', (err) => {
+      console.error('MQTT Error:', err)
+      setConnected(false)
+    })
+    client.on('offline', () => {
+      setConnected(false)
+    })
 
     client.on('message', (topic, payload) => {
       const msg = payload.toString()
       const ts  = new Date().toLocaleTimeString()
-      console.log('MQTT Message received:', topic, '=', msg)
+
+      // Mark ESP online as soon as live sensor telemetry streams in
+      if (topic.startsWith(`${base}/sensor/`) && !espOnlineLoggedRef.current) {
+        espOnlineLoggedRef.current = true
+        markedOnlineRef.current = Date.now()
+        setEspStatus('ONLINE')
+        addLog(`[Device] ${base} is ONLINE and streaming live telemetry`)
+      }
 
       switch (topic) {
         case `${base}/sensor/temperature`:
@@ -157,9 +229,17 @@ export default function useMqtt(kitId) {
           break
         case `${base}/relay/state`:
           setRelayState(msg)
+          if (prevRelayRef.current !== null && prevRelayRef.current !== msg) {
+            addLog(`[Valve] Valve state changed to ${msg === 'ON' ? 'OPEN (ON)' : 'CLOSED (OFF)'}`)
+          }
+          prevRelayRef.current = msg
           break
         case `${base}/mode/state`:
           setMode(msg)
+          if (prevModeRef.current !== null && prevModeRef.current !== msg) {
+            addLog(`[Mode] Control mode changed to ${msg}`)
+          }
+          prevModeRef.current = msg
           break
         case `${base}/time/current`:
           setCurrentTime(msg)
@@ -192,39 +272,26 @@ export default function useMqtt(kitId) {
           setTimersJson(msg)
           break
         case `${base}/log`:
-          setLogs(l => [{ ts, msg }, ...l.slice(0, 99)])
-          
+          addLog(`[Device] ${msg}`)
+
           if (msg.includes('Microcontroller Online')) {
             markedOnlineRef.current = Date.now()
+            espOnlineLoggedRef.current = true
             setEspStatus('ONLINE')
           } else if (msg.includes('Microcontroller Offline')) {
-            // Ignore ghost offline messages that arrive within 3 seconds of an online message!
             if (Date.now() - (markedOnlineRef.current || 0) > 3000) {
+              espOnlineLoggedRef.current = false
               setEspStatus('OFFLINE')
-            } else {
-              console.log('Ignored ghost offline message due to race condition')
             }
           }
           break
         case `${base}/alert`:
           setAlerts(a => [{ ts, msg }, ...a.slice(0, 49)])
+          addLog(`[Alert] ${msg}`)
           break
         case `${base}/feedback`:
           setFeedback({ ts, msg })
-          
-          setLogs(l => {
-            const newMsg = `[System Action] ${msg}`
-            
-            // If this is a manual pump command, remove any older manual pump commands from the log
-            // so we only show the single most recent manual action, keeping the feed clean!
-            if (msg.includes('(Manual Command)')) {
-              const filtered = l.filter(log => !log.msg.includes('(Manual Command)'))
-              return [{ ts, msg: newMsg }, ...filtered].slice(0, 99)
-            }
-            
-            if (l.length > 0 && l[0].msg === newMsg) return l // Skip duplicate spam
-            return [{ ts, msg: newMsg }, ...l.slice(0, 99)]
-          })
+          addLog(`[ESP32] ${msg}`)
           break
       }
     })
@@ -232,13 +299,25 @@ export default function useMqtt(kitId) {
     return () => {
       client.end()
     }
-  }, [kitId]) // Reconnect if kitId changes
+  }, [kitId, addLog])
 
   const publish = useCallback((topic, payload) => {
+    const val = String(payload)
     if (clientRef.current?.connected) {
-      clientRef.current.publish(topic, String(payload), { retain: true })
+      clientRef.current.publish(topic, val, { retain: true })
+
+      // Log dashboard actions immediately so every user command appears in Event Log
+      const suffix = kitId && topic.startsWith(`${kitId}/`) ? topic.slice(kitId.length + 1) : topic
+      if (suffix === 'relay/state') {
+        addLog(`[Command] Valve set to ${val === 'ON' ? 'OPEN (ON)' : 'CLOSED (OFF)'}`)
+      } else if (suffix === 'mode/state') {
+        addLog(`[Command] Mode switched to ${val}`)
+      } else if (THRESHOLD_LABELS[suffix]) {
+        const meta = THRESHOLD_LABELS[suffix]
+        addLog(`[Threshold] ${meta.label} set to ${val}${meta.unit}`)
+      }
     }
-  }, [])
+  }, [kitId, addLog])
 
   return {
     connected, sensors, relayState, mode,
@@ -246,6 +325,6 @@ export default function useMqtt(kitId) {
     timersJson, currentTime,
     logs, alerts, feedback,
     tempHistory, moistHistory, humHistory, espStatus,
-    publish,
+    publish, clearLogs,
   }
 }

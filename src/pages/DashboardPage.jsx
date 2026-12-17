@@ -201,7 +201,7 @@ export default function DashboardPage() {
         {tab === 'AI Assistant' && <AIAssistantPanel kitId={selectedKitId} liveSensors={mqtt.sensors} />}
 
         {tab === 'Log' && (
-          <EventLog logs={mqtt.logs} />
+          <EventLog logs={mqtt.logs} onClear={mqtt.clearLogs} />
         )}
       </main>
     </>
