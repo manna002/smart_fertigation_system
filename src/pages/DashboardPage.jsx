@@ -196,7 +196,7 @@ export default function DashboardPage() {
 
         {tab === 'Reports' && <ReportsPanel kitId={selectedKitId} />}
 
-        {tab === 'Analysis' && <AnalysisPanel kitId={selectedKitId} />}
+        {tab === 'Analysis' && <AnalysisPanel kitId={selectedKitId} liveSensors={mqtt.sensors} connected={mqtt.connected} />}
 
         {tab === 'AI Assistant' && <AIAssistantPanel kitId={selectedKitId} liveSensors={mqtt.sensors} />}
 

@@ -38,6 +38,40 @@ router.get('/water/:kitId', async (req, res) => {
   }
 });
 
+// POST /api/reports/log - Persist a real live ESP32 reading snapshot to MongoDB
+router.post('/log', async (req, res) => {
+  try {
+    const { kitId, temperature, humidity, moisture, nitrogen, phosphorus, potassium } = req.body || {};
+    if (!kitId) {
+      return res.status(400).json({ error: 'kitId is required' });
+    }
+    const now = new Date();
+    const timeSlot = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+
+    const toNum = (v) => {
+      const n = parseFloat(v);
+      return Number.isFinite(n) ? n : 0;
+    };
+
+    const log = await SensorLog.create({
+      kitId: String(kitId).trim().toUpperCase(),
+      timestamp: now,
+      timeSlot,
+      temperature: toNum(temperature),
+      humidity: toNum(humidity),
+      moisture: toNum(moisture),
+      nitrogen: toNum(nitrogen),
+      phosphorus: toNum(phosphorus),
+      potassium: toNum(potassium),
+    });
+
+    res.status(201).json({ success: true, log });
+  } catch (error) {
+    console.error('Error saving live sensor snapshot:', error);
+    res.status(500).json({ error: 'Failed to save sensor snapshot' });
+  }
+});
+
 // GET /api/reports/capture - Triggered by Vercel Cron
 router.get('/capture', async (req, res) => {
   // Optional: Verify Vercel Cron Secret in production

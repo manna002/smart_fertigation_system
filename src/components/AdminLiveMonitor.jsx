@@ -100,7 +100,7 @@ export default function AdminLiveMonitor({ kit, onBack }) {
           <ReportsPanel kitId={kit.kit_id} />
         )}
 
-        {tab === 'Analysis' && <AnalysisPanel kitId={kit.kit_id} />}
+        {tab === 'Analysis' && <AnalysisPanel kitId={kit.kit_id} liveSensors={mqtt.sensors} connected={mqtt.connected} />}
         {tab === 'AI Assistant' && <AIAssistantPanel kitId={kit.kit_id} liveSensors={mqtt.sensors} />}
 
         {tab === 'Log' && (
