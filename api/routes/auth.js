@@ -11,13 +11,16 @@ router.post('/signup', async (req, res) => {
   try {
     const { email, password, displayName, accountType, adminCode } = req.body;
 
-    // Validate admin code if creating admin
+    // Validate admin code if creating admin (supports comma-separated list in ADMIN_SIGNUP_CODE)
     if (accountType === 'admin') {
-      const validAdminCode = process.env.ADMIN_SIGNUP_CODE;
-      if (!validAdminCode) {
+      const validCodes = (process.env.ADMIN_SIGNUP_CODE || '')
+        .split(',')
+        .map(c => c.trim())
+        .filter(Boolean);
+      if (validCodes.length === 0) {
         return res.status(500).json({ error: 'Server configuration error: ADMIN_SIGNUP_CODE is not set' });
       }
-      if (adminCode !== validAdminCode) {
+      if (!validCodes.includes(String(adminCode || '').trim())) {
         return res.status(401).json({ error: 'Invalid Admin Access Code' });
       }
     }
