@@ -114,25 +114,33 @@ function evaluateFertigation(input, model) {
   if (npkStatus.phosphorus === 'LOW') deficientNutrients.push('Phosphorus (P)');
   if (npkStatus.potassium === 'LOW') deficientNutrients.push('Potassium (K)');
 
+  const npkHigh = npkStatus.nitrogen === 'HIGH' || npkStatus.phosphorus === 'HIGH' || npkStatus.potassium === 'HIGH';
+
+  // Core Two-Step Fertigation Logic: Step 1 = Soil Moisture (Primary Trigger), Step 2 = NPK
   let action = 'HOLD_OFF';
   let recommendedDurationMin = 0;
-  let rationale = 'Soil moisture and nutrient levels are within optimal fertigation targets.';
+  let rationale = 'Soil moisture and NPK levels are within optimal targets. No action needed.';
 
-  if (moist < 35 || predictedNextMoisture < 32) {
+  if (moist > 35 && predictedNextMoisture > 32) {
+    // Step 1: Soil Moisture is HIGH/OK -> Do NOT open valve
+    action = 'HOLD_OFF';
+    recommendedDurationMin = 0;
+    if (deficientNutrients.length > 0) {
+      rationale = `Soil moisture is OK/HIGH (${moist}%) so do NOT fertigate yet (avoids root drowning & nutrient leaching). ${deficientNutrients.join(', ')} are low — add NPK nutrients to the tank so it is ready once soil moisture drops.`;
+    } else if (npkHigh) {
+      rationale = `Soil moisture is OK (${moist}%) and NPK is above maximum target — hold off on fertilizer.`;
+    }
+  } else {
+    // Step 1: Soil Moisture is LOW -> Proceed to Step 2 (Check NPK)
     action = 'ACTUATE_SOLENOID';
     const deficit = Math.max(0, 55 - Math.min(moist, predictedNextMoisture));
-    recommendedDurationMin = Math.min(30, Math.max(5, Math.round(deficit * 0.45 + deficientNutrients.length * 3)));
-    rationale = deficientNutrients.length > 0
-      ? `Soil moisture is low (${moist}%, projected ${predictedNextMoisture}%) and ${deficientNutrients.join(', ')} below target. Open the valve for ${recommendedDurationMin} min with nutrient mix.`
-      : `Soil moisture is low (${moist}%, projected ${predictedNextMoisture}%). Open the valve for ${recommendedDurationMin} min to restore root-zone hydration.`;
-  } else if (deficientNutrients.length > 0 && moist < 65) {
-    action = 'ACTUATE_SOLENOID';
-    recommendedDurationMin = Math.min(15, 5 + deficientNutrients.length * 3);
-    rationale = `Moisture is adequate (${moist}%), but ${deficientNutrients.join(', ')} below target. Run a short ${recommendedDurationMin}-min nutrient dosing cycle via the valve.`;
-  } else if (moist < 48 && temp > 32) {
-    action = 'MONITOR';
-    recommendedDurationMin = 5;
-    rationale = `High ambient temperature (${temp}°C) is accelerating moisture loss (projected ${predictedNextMoisture}%). Prepare a short 5-min top-up cycle soon.`;
+    if (deficientNutrients.length > 0 && !npkHigh) {
+      recommendedDurationMin = Math.min(30, Math.max(5, Math.round(deficit * 0.45 + deficientNutrients.length * 3)));
+      rationale = `Step 1: Soil moisture is LOW (${moist}%, projected ${predictedNextMoisture}%). Step 2: ${deficientNutrients.join(', ')} are LOW — run a FERTIGATION cycle (Water + NPK) for ${recommendedDurationMin} min. Shut valve off immediately if NPK reaches max.`;
+    } else {
+      recommendedDurationMin = Math.min(25, Math.max(5, Math.round(deficit * 0.4)));
+      rationale = `Step 1: Soil moisture is LOW (${moist}%, projected ${predictedNextMoisture}%). Step 2: NPK is sufficient/high — run a PLAIN WATER ONLY cycle for ${recommendedDurationMin} min (do NOT add NPK fertilizer).`;
+    }
   }
 
   const confidence = model

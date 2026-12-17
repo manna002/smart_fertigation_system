@@ -1,13 +1,17 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { AlertTriangle, X } from 'lucide-react'
 import styles from './AlertBanner.module.css'
 
 export default function AlertBanner({ alerts }) {
   const [dismissed, setDismissed] = useState(false)
+  const latest = alerts[0]
+
+  // Re-show banner automatically whenever a new alert arrives
+  useEffect(() => {
+    if (latest) setDismissed(false)
+  }, [latest?.ts, latest?.msg])
 
   if (dismissed || alerts.length === 0) return null
-
-  const latest = alerts[0]
 
   return (
     <div className={styles.banner}>

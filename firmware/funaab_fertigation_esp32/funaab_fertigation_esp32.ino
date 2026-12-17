@@ -87,11 +87,11 @@ PubSubClient mqtt(espClient);
 // ==========================================
 // 4. GLOBAL STATE & FAIL-SAFE ENGINE
 // ==========================================
-String currentMode            = "MANUAL"; // MANUAL or AUTO
-bool   isOfflineFallback      = false;    // Disconnected > 15s -> forces AUTO fail-safe
-bool   valveState             = false;
-bool   valveOpenedForMoisture = false;
-bool   valveOpenedForNpk      = false;
+String currentMode       = "MANUAL"; // MANUAL or AUTO
+bool   isOfflineFallback = false;    // Disconnected > 15s -> forces AUTO fail-safe
+bool   valveState        = false;
+bool   activeFertigation = false;    // True when current cycle is Fertigation (Water+NPK), false for Plain Water
+String lastAlertKey      = "";       // Prevents duplicate alert spam per state transition
 
 float  thresholdLow   = 30.0f;
 float  thresholdHigh  = 70.0f;
@@ -203,14 +203,22 @@ bool readNPKSensor() {
 // ==========================================
 // 6. VALVE ACTUATOR & NETWORKING
 // ==========================================
+void publishAlert(const String& key, const String& msg) {
+  if (lastAlertKey == key) return;
+  lastAlertKey = key;
+  Serial.printf("[ALERT] %s\n", msg.c_str());
+  if (mqtt.connected()) {
+    mqtt.publish(getTopic("alert").c_str(), msg.c_str(), true);
+  }
+}
+
 void setValveState(bool state, const String& reason) {
   if (valveState == state) return;
   valveState = state;
   state ? RELAY_ON(RELAY_VALVE) : RELAY_OFF(RELAY_VALVE);
 
   if (!state) {
-    valveOpenedForMoisture = false;
-    valveOpenedForNpk      = false;
+    activeFertigation = false;
   }
 
   Serial.printf("[VALVE] %s (%s)\n", state ? "OPEN" : "CLOSED", reason.c_str());
@@ -526,28 +534,71 @@ void loop() {
     }
   }
 
-  // 4. AUTO & OFFLINE FAIL-SAFE VALVE HYSTERESIS LOGIC
-  if (effectiveMode == "AUTO") {
-    bool npkLow  = npkValid && ((currentN < thresholdNMin) || (currentP < thresholdPMin) || (currentK < thresholdKMin));
-    bool npkHigh = npkValid && ((currentN >= thresholdNMax) || (currentP >= thresholdPMax) || (currentK >= thresholdKMax));
+  // 4. CORE TWO-STEP FERTIGATION ENGINE (Step 1: Moisture -> Step 2: NPK)
+  // Runs notifications in BOTH MANUAL and AUTO; actuates valve automatically in AUTO / Offline Fail-Safe
+  bool isAuto   = (effectiveMode == "AUTO");
+  bool moistLow = (currentMoisture <= thresholdLow);
+  bool moistMax = (currentMoisture >= thresholdHigh);
+  bool npkLow   = npkValid && ((currentN < thresholdNMin) || (currentP < thresholdPMin) || (currentK < thresholdKMin));
+  bool npkHigh  = npkValid && ((currentN >= thresholdNMax) || (currentP >= thresholdPMax) || (currentK >= thresholdKMax));
 
-    if (!valveState) {
-      if (currentMoisture <= thresholdLow) {
-        valveOpenedForMoisture = true;
-        setValveState(true, isOfflineFallback ? "Offline-Auto Moisture Low" : "Auto Moisture Low");
-      } else if (npkLow && !npkHigh && currentMoisture < thresholdHigh) {
-        valveOpenedForNpk = true;
-        setValveState(true, isOfflineFallback ? "Offline-Auto NPK Below Min" : "Auto NPK Below Min");
-      }
+  // Safety Shutoff: If valve is currently OPEN and NPK exceeds Max during fertigation, shut off immediately in AUTO
+  if (valveState && npkHigh && activeFertigation) {
+    if (isAuto) {
+      setValveState(false, isOfflineFallback ? "Offline-Auto NPK Max Reached" : "Auto NPK Max Reached");
+      publishAlert("NPK_MAX_SHUTOFF",
+        "NPK maximum threshold reached during fertigation! Valve automatically CLOSED to prevent over-fertilization.");
     } else {
-      // Always close at Moisture Max
-      if (currentMoisture >= thresholdHigh) {
-        setValveState(false, isOfflineFallback ? "Offline-Auto Moisture High" : "Auto Moisture High");
+      publishAlert("NPK_MAX_MANUAL",
+        "WARNING: NPK maximum threshold exceeded while valve is OPEN! Close the valve manually to stop fertigating.");
+    }
+  }
+  // Safety Shutoff: Close valve once Soil Moisture reaches Max threshold
+  else if (valveState && moistMax) {
+    if (isAuto) {
+      setValveState(false, isOfflineFallback ? "Offline-Auto Moisture High" : "Auto Moisture High");
+      publishAlert("MOIST_MAX_SHUTOFF",
+        "Soil moisture target reached — Valve automatically CLOSED.");
+    } else {
+      publishAlert("MOIST_MAX_MANUAL",
+        "Soil moisture is HIGH/saturated — consider closing the valve manually.");
+    }
+  }
+  // STEP 1: Check Soil Moisture (Primary Trigger)
+  else if (!moistLow) {
+    // Soil Moisture is HIGH/OK -> Do NOT open valve even if NPK is low (prevents drowning roots & leaching)
+    if (npkLow) {
+      publishAlert("MOIST_OK_NPK_LOW",
+        "NPK is LOW, but soil moisture is still OK/HIGH. Do NOT fertigate yet — add NPK nutrients to the tank so it is ready as soon as soil moisture drops.");
+    } else if (npkHigh) {
+      publishAlert("MOIST_OK_NPK_HIGH",
+        "Soil moisture is OK and NPK is above maximum threshold — hold off on fertilizer.");
+    } else {
+      lastAlertKey = ""; // Everything optimal
+    }
+  }
+  // STEP 2: Soil Moisture is LOW -> Check Nutrient (NPK) Level
+  else {
+    if (npkLow) {
+      // Moisture LOW + NPK LOW -> Fertigation Cycle (Water + NPK)
+      if (isAuto && !valveState) {
+        activeFertigation = true;
+        setValveState(true, isOfflineFallback ? "Offline-Auto Fertigation (Water+NPK)" : "Auto Fertigation (Water+NPK)");
       }
-      // If opened solely for NPK (not low moisture), close once NPK recovers or hits Max
-      else if (valveOpenedForNpk && !valveOpenedForMoisture && (npkHigh || !npkLow)) {
-        setValveState(false, isOfflineFallback ? "Offline-Auto NPK Target Reached" : "Auto NPK Target Reached");
+      publishAlert(isAuto ? "AUTO_FERTIGATE" : "MANUAL_FERTIGATE",
+        isAuto
+          ? "Soil moisture & NPK are LOW — Fertigation cycle (Water + NPK) started. Valve is OPEN."
+          : "Soil moisture & NPK are LOW — Fertigation (Water + NPK) needed. Open the valve to fertigate.");
+    } else {
+      // Moisture LOW + NPK HIGH/OK -> Plain Water Cycle ONLY (no fertilizer)
+      if (isAuto && !valveState) {
+        activeFertigation = false;
+        setValveState(true, isOfflineFallback ? "Offline-Auto Plain Water Only" : "Auto Plain Water Only");
       }
+      publishAlert(isAuto ? "AUTO_WATER_ONLY" : "MANUAL_WATER_ONLY",
+        isAuto
+          ? "Soil moisture is LOW but NPK is sufficient/high — Plain WATER ONLY cycle started (do NOT add NPK). Valve is OPEN."
+          : "Soil moisture is LOW but NPK is sufficient/high — Plain WATER ONLY irrigation needed (do NOT add NPK). Open the valve.");
     }
   }
 
