@@ -108,7 +108,9 @@ float  currentMoisture = 0.0f;
 float  currentN        = 0.0f;
 float  currentP        = 0.0f;
 float  currentK        = 0.0f;
-bool   npkValid        = false; // True once a valid CRC Modbus frame is received
+bool   npkValid        = false; // True once a valid CRC Modbus frame (or sim/npk) is received
+bool   simNpkActive    = false; // Bench-test override via CLIENT-KIT-001/sim/npk
+bool   simMoistActive  = false; // Bench-test override via CLIENT-KIT-001/sim/moisture
 
 // Non-blocking timers
 unsigned long tSensor      = 0;
@@ -270,6 +272,8 @@ void checkMqttConnection() {
       mqtt.subscribe(getTopic("threshold/p_max").c_str());
       mqtt.subscribe(getTopic("threshold/k_min").c_str());
       mqtt.subscribe(getTopic("threshold/k_max").c_str());
+      mqtt.subscribe(getTopic("sim/npk").c_str());
+      mqtt.subscribe(getTopic("sim/moisture").c_str());
 
       // Sync persisted state back to dashboard
       mqtt.publish(getTopic("relay/state").c_str(),     valveState ? "ON" : "OFF", true);
@@ -330,6 +334,37 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
     saveConfigToEEPROM();
     Serial.printf("[EEPROM] Saved thresholds: Moist=%.0f-%.0f%% N=%.0f-%.0f P=%.0f-%.0f K=%.0f-%.0f\n",
       thresholdLow, thresholdHigh, thresholdNMin, thresholdNMax, thresholdPMin, thresholdPMax, thresholdKMin, thresholdKMax);
+  }
+
+  // 4. BENCH SIMULATION OVERRIDES (Non-persistent; send "OFF" to resume real sensors)
+  if (topicStr == getTopic("sim/npk")) {
+    if (msgTemp.equalsIgnoreCase("OFF")) {
+      simNpkActive = false;
+      npkValid = false;
+      mqtt.publish(getTopic("feedback").c_str(), "NPK simulation OFF (real RS485 active)");
+    } else {
+      float sn = 0, sp = 0, sk = 0;
+      if (sscanf(msgTemp.c_str(), "%f,%f,%f", &sn, &sp, &sk) == 3) {
+        currentN = sn; currentP = sp; currentK = sk;
+        simNpkActive = true;
+        npkValid = true;
+        Serial.printf("[SIM] NPK override: N=%.1f P=%.1f K=%.1f\n", currentN, currentP, currentK);
+        mqtt.publish(getTopic("feedback").c_str(),
+          ("SIM NPK: N=" + String(currentN, 1) + " P=" + String(currentP, 1) + " K=" + String(currentK, 1)).c_str());
+      }
+    }
+  }
+
+  if (topicStr == getTopic("sim/moisture")) {
+    if (msgTemp.equalsIgnoreCase("OFF")) {
+      simMoistActive = false;
+      mqtt.publish(getTopic("feedback").c_str(), "Moisture simulation OFF (real sensor active)");
+    } else {
+      currentMoisture = constrain(msgTemp.toFloat(), 0.0f, 100.0f);
+      simMoistActive = true;
+      Serial.printf("[SIM] Moisture override: %.1f%%\n", currentMoisture);
+      mqtt.publish(getTopic("feedback").c_str(), ("SIM Moisture: " + String(currentMoisture, 1) + "%").c_str());
+    }
   }
 }
 
@@ -476,13 +511,15 @@ void loop() {
     if (!isnan(t)) currentTemp = t;
     if (!isnan(h)) currentHum  = h;
 
-    int rawM = analogRead(MOIST_PIN);
-    currentMoisture = map(rawM, MOIST_AIR_RAW, MOIST_WATER_RAW, 0, 100);
-    currentMoisture = constrain(currentMoisture, 0, 100);
+    if (!simMoistActive) {
+      int rawM = analogRead(MOIST_PIN);
+      currentMoisture = map(rawM, MOIST_AIR_RAW, MOIST_WATER_RAW, 0, 100);
+      currentMoisture = constrain(currentMoisture, 0, 100);
+    }
   }
 
-  // 3. Read RS485 NPK Sensor (every 5s)
-  if (now - tNPK >= 5000) {
+  // 3. Read RS485 NPK Sensor (every 5s, skipped while sim/npk is active)
+  if (!simNpkActive && (now - tNPK >= 5000)) {
     tNPK = now;
     if (!readNPKSensor()) {
       Serial.println("[NPK] Read timeout/CRC error (check A/B wiring, probe power, or 4800/9600 baud)");
