@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, Navigate } from 'react-router-dom'
-import { FaEye, FaEyeSlash, FaUser, FaUserTie, FaExclamationCircle, FaCheckCircle } from 'react-icons/fa'
+import { Eye, EyeOff, User, Briefcase, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import styles from './LoginPage.module.css'
 
@@ -151,18 +151,18 @@ export default function LoginPage() {
 
         {error && (
           <div className={styles.alert + ' ' + styles.alertError}>
-            <span className={styles.alertIcon}><FaExclamationCircle /></span>{error}
+            <span className={styles.alertIcon}><AlertCircle size={16} /></span>{error}
           </div>
         )}
 
         {message && (
           <div className={styles.alert + ' ' + styles.alertSuccess}>
-            <span className={styles.alertIcon}><FaCheckCircle /></span>{message}
+            <span className={styles.alertIcon}><CheckCircle2 size={16} /></span>{message}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className={styles.form}>
-          {/* Account type selector â€” only shown during signup */}
+          {/* Account type selector — only shown during signup */}
           {isSignup && (
             <div className={styles.field}>
               <label className={styles.label}>Account Type</label>
@@ -172,14 +172,14 @@ export default function LoginPage() {
                   className={`${styles.typeBtn} ${accountType === 'client' ? styles.typeBtnActive : ''}`}
                   onClick={() => { setAccountType('client'); setAdminCode('') }}
                 >
-                  <span className={styles.typeIcon}><FaUser /></span><span>Client</span>
+                  <span className={styles.typeIcon}><User size={16} /></span><span>Client</span>
                 </button>
                 <button
                   type="button"
                   className={`${styles.typeBtn} ${accountType === 'admin' ? styles.typeBtnActiveAdmin : ''}`}
                   onClick={() => setAccountType('admin')}
                 >
-                  <span className={styles.typeIcon}><FaUserTie /></span><span>Company Worker</span>
+                  <span className={styles.typeIcon}><Briefcase size={16} /></span><span>Company Worker</span>
                 </button>
               </div>
             </div>
@@ -252,7 +252,7 @@ export default function LoginPage() {
                   tabIndex="-1"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
-                  {showPassword ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
             </div>
@@ -267,8 +267,8 @@ export default function LoginPage() {
             {isForgot
               ? 'Send Reset Link'
               : isSignup
-                ? accountType === 'admin' ? <><FaUserTie style={{marginRight: '8px'}} /> Create Admin Account</>
-                  : <><FaUser style={{marginRight: '8px'}} /> Create Client Account</>
+                ? accountType === 'admin' ? <><Briefcase size={16} style={{marginRight: '8px'}} /> Create Admin Account</>
+                  : <><User size={16} style={{marginRight: '8px'}} /> Create Client Account</>
                 : 'Sign In'
             }
           </button>

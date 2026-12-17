@@ -6,3 +6,4 @@ dist/
 api/.env
 api/.env.*
 *.log
+vite.config.js.timestamp-*

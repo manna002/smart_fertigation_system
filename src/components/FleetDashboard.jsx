@@ -1,5 +1,5 @@
 import styles from './FleetDashboard.module.css'
-import { FaThermometerHalf, FaTint, FaCloudRain, FaWater, FaFlask } from 'react-icons/fa'
+import { Thermometer, Droplet, CloudRain, Waves, FlaskConical } from 'lucide-react'
 
 /**
  * Multi-kit overview grid showing live telemetry and 12V solenoid valve status per assigned kit.
@@ -64,29 +64,29 @@ export default function FleetDashboard({ kits = [], mqttData = {}, selectedKitId
 
               <div className={styles.metricsGrid}>
                 <div className={styles.metric}>
-                  <FaTint className={styles.iconBlue} />
+                  <Droplet size={18} strokeWidth={2} className={styles.iconBlue} />
                   <span>{sensors.moisture ?? '--'} %</span>
                   <small className={styles.metricLabel}>Moisture</small>
                 </div>
                 <div className={styles.metric}>
-                  <FaThermometerHalf className={styles.iconRed} />
+                  <Thermometer size={18} strokeWidth={2} className={styles.iconRed} />
                   <span>{sensors.temperature ?? '--'} &deg;C</span>
                   <small className={styles.metricLabel}>Temp</small>
                 </div>
                 <div className={styles.metric}>
-                  <FaCloudRain className={styles.iconBlue} />
+                  <CloudRain size={18} strokeWidth={2} className={styles.iconBlue} />
                   <span>{sensors.humidity ?? '--'} %</span>
                   <small className={styles.metricLabel}>Humidity</small>
                 </div>
                 <div className={styles.metric}>
-                  <FaWater className={live.relayState === 'ON' ? styles.iconGreen : styles.iconGray} />
+                  <Waves size={18} strokeWidth={2} className={live.relayState === 'ON' ? styles.iconGreen : styles.iconGray} />
                   <span>Valve {live.relayState || 'OFF'}</span>
                   <small className={styles.metricLabel}>Valve</small>
                 </div>
               </div>
 
               <div className={styles.npkRow}>
-                <FaFlask className={styles.iconGreen} />
+                <FlaskConical size={16} strokeWidth={2} className={styles.iconGreen} />
                 <span>
                   NPK: N {sensors.nitrogen ?? '--'} &bull; P {sensors.phosphorus ?? '--'} &bull; K {sensors.potassium ?? '--'} mg/kg
                 </span>
