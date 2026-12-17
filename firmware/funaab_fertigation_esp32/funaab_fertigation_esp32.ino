@@ -53,9 +53,11 @@ const char* mqtt_pass   = "YOUR_MQTT_PASSWORD"; // Set locally before flashing
 const int MOIST_AIR_RAW   = 2650; // 0% (dry in air)
 const int MOIST_WATER_RAW = 1100; // 100% (submerged in water — adjust if needed)
 
-// Active-LOW Relay Macros
-#define RELAY_ON(pin)   digitalWrite(pin, LOW)
-#define RELAY_OFF(pin)  digitalWrite(pin, HIGH)
+// Active-LOW 5V Relay Macros for 3.3V ESP32 (Open-Drain / Hi-Z trick):
+// ON  = drive pin LOW (0V sinks optocoupler current -> relay latches ON)
+// OFF = switch pin to INPUT (Hi-Z floating, avoids 5V-3.3V=1.7V holding relay latched!)
+#define RELAY_ON(pin)   do { pinMode(pin, OUTPUT); digitalWrite(pin, LOW); } while (0)
+#define RELAY_OFF(pin)  do { pinMode(pin, INPUT); } while (0)
 
 // ==========================================
 // 3. EEPROM PERSISTENCE
@@ -448,8 +450,7 @@ void setup() {
     saveConfigToEEPROM();
   }
 
-  // Active-LOW Relay (start safely CLOSED)
-  pinMode(RELAY_VALVE, OUTPUT);
+  // Active-LOW Relay (start safely CLOSED / Hi-Z)
   RELAY_OFF(RELAY_VALVE);
 
   // I2C OLED Splash Screen
