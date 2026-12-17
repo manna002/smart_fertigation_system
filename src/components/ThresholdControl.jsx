@@ -76,11 +76,14 @@ export default function ThresholdControl({
     publish(`${kitId}/threshold/k_min`, String(kLo))
     publish(`${kitId}/threshold/k_max`, String(kHi))
 
+    const summary = `Moist=${lo}-${hi}%, N=${nLo}-${nHi}, P=${pLo}-${pHi}, K=${kLo}-${kHi} mg/kg`
+    publish(`${kitId}/threshold/summary`, summary, false)
+
     logActivity(
       user?.id || user?._id || '',
       user?.email || profile?.email || 'operator',
       'THRESHOLD_SET',
-      `Thresholds: Moist=${lo}-${hi}%, N=${nLo}-${nHi}, P=${pLo}-${pHi}, K=${kLo}-${kHi} mg/kg`,
+      `Thresholds: ${summary}`,
       kitId
     )
 

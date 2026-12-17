@@ -243,6 +243,7 @@ export default function useMqtt(kitId) {
       `${base}/threshold/p_max`,
       `${base}/threshold/k_min`,
       `${base}/threshold/k_max`,
+      `${base}/threshold/summary`,
       `${base}/timers/state`,
       `${base}/alert`,
       `${base}/log`,
@@ -361,17 +362,12 @@ export default function useMqtt(kitId) {
           if (suffix === 'threshold/p_max') setThreshPMax(msg)
           if (suffix === 'threshold/k_min') setThreshKMin(msg)
           if (suffix === 'threshold/k_max') setThreshKMax(msg)
-
-          const pastInitialRetain = Date.now() - connectedAtRef.current > 1500
-          if (pastInitialRetain && prevThreshRef.current[suffix] !== msg) {
-            const meta = THRESHOLD_LABELS[suffix]
-            if (meta) {
-              addLog(`[Threshold] ${meta.label} set to ${msg}${meta.unit}`)
-            }
-          }
           prevThreshRef.current[suffix] = msg
           break
         }
+        case `${base}/threshold/summary`:
+          addLog(`[Threshold] ${msg}`)
+          break
         case `${base}/timers/state`:
           setTimersJson(msg)
           break
@@ -405,10 +401,10 @@ export default function useMqtt(kitId) {
     }
   }, [kitId, addLog])
 
-  const publish = useCallback((topic, payload) => {
+  const publish = useCallback((topic, payload, retain = true) => {
     const val = String(payload)
     if (clientRef.current?.connected) {
-      clientRef.current.publish(topic, val, { retain: true })
+      clientRef.current.publish(topic, val, { retain })
 
       // Log dashboard actions immediately so every user command appears in Event Log
       const suffix = kitId && topic.startsWith(`${kitId}/`) ? topic.slice(kitId.length + 1) : topic
@@ -416,10 +412,6 @@ export default function useMqtt(kitId) {
         addLog(`[Command] Valve set to ${val === 'ON' ? 'OPEN (ON)' : 'CLOSED (OFF)'}`)
       } else if (suffix === 'mode/state') {
         addLog(`[Command] Mode switched to ${val}`)
-      } else if (THRESHOLD_LABELS[suffix]) {
-        const meta = THRESHOLD_LABELS[suffix]
-        prevThreshRef.current[suffix] = val
-        addLog(`[Threshold] ${meta.label} set to ${val}${meta.unit}`)
       }
     }
   }, [kitId, addLog])
