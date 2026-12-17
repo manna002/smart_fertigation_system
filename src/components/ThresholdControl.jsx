@@ -91,7 +91,7 @@ export default function ThresholdControl({
       {/* Soil Moisture */}
       <div className={styles.row}>
         <div className={styles.field}>
-          <label className={styles.fieldLabel}>
+          <label className={styles.fieldLabel} style={{ color: 'var(--red)' }}>
             Moisture Min (Valve ON)
           </label>
           <div className={styles.inputWrap}>
@@ -100,13 +100,14 @@ export default function ThresholdControl({
               value={low}
               onChange={e => setLow(e.target.value)}
               className={styles.input}
+              style={{ borderColor: 'var(--red)44' }}
             />
             <span className={styles.unit}>%</span>
           </div>
         </div>
 
         <div className={styles.field}>
-          <label className={styles.fieldLabel}>
+          <label className={styles.fieldLabel} style={{ color: 'var(--green)' }}>
             Moisture Max (Valve OFF)
           </label>
           <div className={styles.inputWrap}>
@@ -115,6 +116,7 @@ export default function ThresholdControl({
               value={high}
               onChange={e => setHigh(e.target.value)}
               className={styles.input}
+              style={{ borderColor: 'var(--green)44' }}
             />
             <span className={styles.unit}>%</span>
           </div>
@@ -124,7 +126,7 @@ export default function ThresholdControl({
       {/* Nitrogen (N) */}
       <div className={styles.row} style={{ marginTop: '12px' }}>
         <div className={styles.field}>
-          <label className={styles.fieldLabel}>
+          <label className={styles.fieldLabel} style={{ color: 'var(--blue)' }}>
             Nitrogen (N) Min
           </label>
           <div className={styles.inputWrap}>
@@ -133,13 +135,14 @@ export default function ThresholdControl({
               value={nMin}
               onChange={e => setNMin(e.target.value)}
               className={styles.input}
+              style={{ borderColor: 'var(--blue)44' }}
             />
             <span className={styles.unit}>mg/kg</span>
           </div>
         </div>
 
         <div className={styles.field}>
-          <label className={styles.fieldLabel}>
+          <label className={styles.fieldLabel} style={{ color: 'var(--blue)' }}>
             Nitrogen (N) Max
           </label>
           <div className={styles.inputWrap}>
@@ -148,6 +151,7 @@ export default function ThresholdControl({
               value={nMax}
               onChange={e => setNMax(e.target.value)}
               className={styles.input}
+              style={{ borderColor: 'var(--blue)44' }}
             />
             <span className={styles.unit}>mg/kg</span>
           </div>
@@ -157,7 +161,7 @@ export default function ThresholdControl({
       {/* Phosphorus (P) */}
       <div className={styles.row} style={{ marginTop: '12px' }}>
         <div className={styles.field}>
-          <label className={styles.fieldLabel}>
+          <label className={styles.fieldLabel} style={{ color: 'var(--green)' }}>
             Phosphorus (P) Min
           </label>
           <div className={styles.inputWrap}>
@@ -166,13 +170,14 @@ export default function ThresholdControl({
               value={pMin}
               onChange={e => setPMin(e.target.value)}
               className={styles.input}
+              style={{ borderColor: 'var(--green)44' }}
             />
             <span className={styles.unit}>mg/kg</span>
           </div>
         </div>
 
         <div className={styles.field}>
-          <label className={styles.fieldLabel}>
+          <label className={styles.fieldLabel} style={{ color: 'var(--green)' }}>
             Phosphorus (P) Max
           </label>
           <div className={styles.inputWrap}>
@@ -181,6 +186,7 @@ export default function ThresholdControl({
               value={pMax}
               onChange={e => setPMax(e.target.value)}
               className={styles.input}
+              style={{ borderColor: 'var(--green)44' }}
             />
             <span className={styles.unit}>mg/kg</span>
           </div>
@@ -190,7 +196,7 @@ export default function ThresholdControl({
       {/* Potassium (K) */}
       <div className={styles.row} style={{ marginTop: '12px', marginBottom: '18px' }}>
         <div className={styles.field}>
-          <label className={styles.fieldLabel}>
+          <label className={styles.fieldLabel} style={{ color: 'var(--amber)' }}>
             Potassium (K) Min
           </label>
           <div className={styles.inputWrap}>
@@ -199,13 +205,14 @@ export default function ThresholdControl({
               value={kMin}
               onChange={e => setKMin(e.target.value)}
               className={styles.input}
+              style={{ borderColor: 'var(--amber)44' }}
             />
             <span className={styles.unit}>mg/kg</span>
           </div>
         </div>
 
         <div className={styles.field}>
-          <label className={styles.fieldLabel}>
+          <label className={styles.fieldLabel} style={{ color: 'var(--amber)' }}>
             Potassium (K) Max
           </label>
           <div className={styles.inputWrap}>
@@ -214,6 +221,7 @@ export default function ThresholdControl({
               value={kMax}
               onChange={e => setKMax(e.target.value)}
               className={styles.input}
+              style={{ borderColor: 'var(--amber)44' }}
             />
             <span className={styles.unit}>mg/kg</span>
           </div>

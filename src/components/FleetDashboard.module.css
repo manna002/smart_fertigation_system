@@ -153,10 +153,10 @@
   color: var(--text);
 }
 
-.iconBlue { color: #64748b; }
-.iconRed { color: #64748b; }
-.iconGreen { color: var(--green); }
-.iconGray { color: #94a3b8; }
+.iconBlue { color: #3b82f6; font-size: 1.15rem; }
+.iconRed { color: #ef4444; font-size: 1.15rem; }
+.iconGreen { color: var(--green); font-size: 1.1rem; }
+.iconGray { color: #9ca3af; font-size: 1.15rem; }
 
 .emptyContainer {
   text-align: center;

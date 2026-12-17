@@ -1,21 +1,21 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --bg:          #f8fafc;
-  --surface:     #ffffff;
-  --surface2:    #f1f5f9;
-  --border:      #e2e8f0;
-  --green:       #15803d;
-  --green-dim:   #166534;
-  --green-glow:  rgba(21, 128, 61, 0.14);
-  --green-light: #bbf7d0;
-  --amber:       #b45309;
-  --red:         #dc2626;
-  --blue:        #334155;
-  --text:        #0f172a;
-  --muted:       #64748b;
-  --font:        'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --mono:        'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --bg:        #f0f5f0;
+  --surface:   #ffffff;
+  --surface2:  #e8f0e8;
+  --border:    #c8dcc8;
+  --green:     #16a34a;
+  --green-dim: #15803d;
+  --green-glow:#16a34a33;
+  --green-light:#4ade80;
+  --amber:     #f59e0b;
+  --red:       #ef4444;
+  --blue:      #3b82f6;
+  --text:      #1a2e1a;
+  --muted:     #5a7a5a;
+  --font:      'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --mono:      'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 body {
@@ -28,9 +28,9 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: var(--bg); }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
 
 input, select, button { font-family: var(--font); }
 

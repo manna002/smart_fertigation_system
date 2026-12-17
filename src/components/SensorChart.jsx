@@ -22,16 +22,16 @@ export default function SensorChart({ tempHistory, moistHistory, humHistory }) {
       <div className={styles.title}>Sensor History (last 30 readings)</div>
       <ResponsiveContainer width="100%" height={220}>
         <LineChart data={data}>
-          <XAxis dataKey="time" tick={{ fill: '#64748b', fontSize: 11 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
-          <YAxis tick={{ fill: '#64748b', fontSize: 11 }} tickLine={false} axisLine={false} />
+          <XAxis dataKey="time" tick={{ fill: '#6b8f84', fontSize: 11 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
+          <YAxis tick={{ fill: '#6b8f84', fontSize: 11 }} tickLine={false} axisLine={false} />
           <Tooltip
-            contentStyle={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: 12, color: '#0f172a', boxShadow: '0 4px 12px rgba(15,23,42,0.08)' }}
-            labelStyle={{ color: '#64748b', fontWeight: 600 }}
+            contentStyle={{ background: '#0d1f1c', border: '1px solid #1d3d35', borderRadius: 8, fontSize: 12 }}
+            labelStyle={{ color: '#6b8f84' }}
           />
-          <Legend wrapperStyle={{ fontSize: 12, color: '#64748b' }} />
-          <Line type="monotone" dataKey="temp"     stroke="#334155" strokeWidth={2} dot={false} name="Temp °C" />
-          <Line type="monotone" dataKey="moisture" stroke="#15803d" strokeWidth={2} dot={false} name="Moisture %" />
-          <Line type="monotone" dataKey="humidity" stroke="#0f766e" strokeWidth={2} dot={false} name="Humidity %" />
+          <Legend wrapperStyle={{ fontSize: 12, color: '#6b8f84' }} />
+          <Line type="monotone" dataKey="temp"     stroke="#60a5fa" strokeWidth={2} dot={false} name="Temp °C" />
+          <Line type="monotone" dataKey="moisture" stroke="#1D9E75" strokeWidth={2} dot={false} name="Moisture %" />
+          <Line type="monotone" dataKey="humidity" stroke="#f59e0b" strokeWidth={2} dot={false} name="Humidity %" />
         </LineChart>
       </ResponsiveContainer>
     </div>
