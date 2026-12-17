@@ -217,14 +217,18 @@ void publishAlert(const String& key, const String& msg) {
 void setValveState(bool state, const String& reason) {
   if (valveState == state) return;
   valveState = state;
-  state ? RELAY_ON(RELAY_VALVE) : RELAY_OFF(RELAY_VALVE);
+  if (state) {
+    RELAY_ON(RELAY_VALVE);
+  } else {
+    RELAY_OFF(RELAY_VALVE);
+  }
 
   if (!state) {
     activeFertigation = false;
   }
 
   Serial.printf("[VALVE] %s (GPIO %d -> %s) (%s)\n",
-    state ? "OPEN" : "CLOSED", RELAY_VALVE, state ? "LOW" : "HIGH", reason.c_str());
+    state ? "OPEN" : "CLOSED", RELAY_VALVE, state ? "LOW" : "INPUT/Hi-Z", reason.c_str());
 
   if (mqtt.connected()) {
     mqtt.publish(getTopic("relay/state").c_str(), state ? "ON" : "OFF", true);
