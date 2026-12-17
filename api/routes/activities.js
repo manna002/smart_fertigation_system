@@ -35,13 +35,24 @@ router.post('/', async (req, res) => {
     if (!action) {
       return res.status(400).json({ error: 'action is required' });
     }
+    const normalizedDevice = deviceId ? String(deviceId).trim().toUpperCase() : 'CLIENT-KIT-001';
     const created = await ActivityLog.create({
       userId: userId ? String(userId) : '',
       userEmail: userEmail ? String(userEmail) : 'unknown',
       action: String(action),
       details: details ? String(details) : '',
-      deviceId: deviceId ? String(deviceId) : 'CLIENT-KIT-001',
+      deviceId: normalizedDevice,
     });
+
+    // Auto-clear oldest entries beyond the latest 100 per kit
+    const overflow = await ActivityLog.find({ deviceId: normalizedDevice })
+      .sort({ createdAt: -1 })
+      .skip(100)
+      .select('_id')
+      .lean();
+    if (overflow.length > 0) {
+      await ActivityLog.deleteMany({ _id: { $in: overflow.map((d) => d._id) } });
+    }
     res.status(201).json({
       id: String(created._id),
       user_id: created.userId,

@@ -38,12 +38,14 @@ const THRESHOLD_LABELS = {
   'threshold/k_max': { label: 'Potassium (K) Max', unit: ' mg/kg' },
 }
 
+const MAX_LOG_ENTRIES = 100
+
 function loadSavedLogs(kitId) {
   if (!kitId) return []
   try {
     const raw = localStorage.getItem(`funaab_event_logs_${kitId}`)
     const parsed = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed.slice(0, 150) : []
+    return Array.isArray(parsed) ? parsed.slice(0, MAX_LOG_ENTRIES) : []
   } catch {
     return []
   }
@@ -52,6 +54,7 @@ function loadSavedLogs(kitId) {
 export default function useMqtt(kitId) {
   const clientRef = useRef(null)
   const markedOnlineRef = useRef(false)
+  const connectedAtRef = useRef(0)
   const prevRelayRef = useRef(null)
   const prevModeRef = useRef(null)
   const prevThreshRef = useRef({})
@@ -155,7 +158,7 @@ export default function useMqtt(kitId) {
     const ts = new Date().toLocaleTimeString()
     setLogs(prev => {
       if (prev.length > 0 && prev[0].msg === msg && prev[0].ts === ts) return prev
-      const next = [{ ts, msg }, ...prev].slice(0, 150)
+      const next = [{ ts, msg }, ...prev].slice(0, MAX_LOG_ENTRIES)
       if (kitId) {
         try {
           localStorage.setItem(`funaab_event_logs_${kitId}`, JSON.stringify(next))
@@ -210,7 +213,7 @@ export default function useMqtt(kitId) {
               merged.push(m)
             }
           }
-          return merged.slice(0, 150)
+          return merged.slice(0, MAX_LOG_ENTRIES)
         })
       })
       .catch(() => {})
@@ -270,6 +273,7 @@ export default function useMqtt(kitId) {
 
     client.on('connect', () => {
       console.log('Successfully connected to MQTT Broker!')
+      connectedAtRef.current = Date.now()
       setConnected(true)
       addLog(`[Connection] Connected to EMQX broker — monitoring ${base}`)
       TOPICS.forEach(t => {
@@ -358,7 +362,8 @@ export default function useMqtt(kitId) {
           if (suffix === 'threshold/k_min') setThreshKMin(msg)
           if (suffix === 'threshold/k_max') setThreshKMax(msg)
 
-          if (prevThreshRef.current[suffix] !== undefined && prevThreshRef.current[suffix] !== msg) {
+          const pastInitialRetain = Date.now() - connectedAtRef.current > 1500
+          if (pastInitialRetain && prevThreshRef.current[suffix] !== msg) {
             const meta = THRESHOLD_LABELS[suffix]
             if (meta) {
               addLog(`[Threshold] ${meta.label} set to ${msg}${meta.unit}`)

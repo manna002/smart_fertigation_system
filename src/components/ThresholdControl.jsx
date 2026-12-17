@@ -81,7 +81,7 @@ export default function ThresholdControl({
       user?.email || profile?.email || 'operator',
       'THRESHOLD_SET',
       `Thresholds: Moist=${lo}-${hi}%, N=${nLo}-${nHi}, P=${pLo}-${pHi}, K=${kLo}-${kHi} mg/kg`,
-      profile?.device_id || kitId
+      kitId
     )
 
     setSavedMsg(label)

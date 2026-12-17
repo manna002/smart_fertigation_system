@@ -12,7 +12,7 @@ export default function PumpControl({ kitId, relayState, mode, publish, connecte
     if (!kitId) return
     publish(`${kitId}/mode/state`, m)
     if (user) {
-      logActivity(user.id, user.email, 'MODE_CHANGE', `Mode changed to ${m}`, profile?.device_id || kitId)
+      logActivity(user.id || user._id || '', user.email, 'MODE_CHANGE', `Mode changed to ${m}`, kitId)
     }
   }
 
@@ -29,7 +29,7 @@ export default function PumpControl({ kitId, relayState, mode, publish, connecte
     publish(`${kitId}/relay/state`, cmd)
     if (user) {
       const action = cmd === 'ON' ? 'VALVE_ON' : cmd === 'OFF' ? 'VALVE_OFF' : 'VALVE_TOGGLE'
-      logActivity(user.id, user.email, action, `Valve ${cmd}`, profile?.device_id || kitId)
+      logActivity(user.id || user._id || '', user.email, action, `Valve ${cmd}`, kitId)
     }
   }
 
