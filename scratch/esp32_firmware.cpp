@@ -49,9 +49,9 @@ const char* mqtt_pass   = "YOUR_MQTT_PASSWORD"; // Set locally before flashing
 #define OLED_SDA      21  // I2C SDA
 #define OLED_SCL      22  // I2C SCL
 
-// Capacitive Soil Moisture Calibration (tune to your probe in dry air vs water)
-const int MOIST_AIR_RAW   = 3400; // 0% (dry in air)
-const int MOIST_WATER_RAW = 1300; // 100% (submerged in water)
+// Capacitive Soil Moisture Calibration (calibrated to your probe: raw~2650 in dry air)
+const int MOIST_AIR_RAW   = 2650; // 0% (dry in air)
+const int MOIST_WATER_RAW = 1100; // 100% (submerged in water — adjust if needed)
 
 // Active-LOW Relay Macros
 #define RELAY_ON(pin)   digitalWrite(pin, LOW)
@@ -221,7 +221,8 @@ void setValveState(bool state, const String& reason) {
     activeFertigation = false;
   }
 
-  Serial.printf("[VALVE] %s (%s)\n", state ? "OPEN" : "CLOSED", reason.c_str());
+  Serial.printf("[VALVE] %s (GPIO %d -> %s) (%s)\n",
+    state ? "OPEN" : "CLOSED", RELAY_VALVE, state ? "LOW" : "HIGH", reason.c_str());
 
   if (mqtt.connected()) {
     mqtt.publish(getTopic("relay/state").c_str(), state ? "ON" : "OFF", true);
@@ -270,6 +271,7 @@ void checkMqttConnection() {
       isOfflineFallback = false;
 
       // Subscribe to dashboard control & threshold topics
+      // (Do NOT overwrite retained relay/state or mode/state on connect so we never fight the dashboard toggle)
       mqtt.subscribe(getTopic("relay/state").c_str());
       mqtt.subscribe(getTopic("mode/state").c_str());
       mqtt.subscribe(getTopic("threshold/low").c_str());
@@ -282,18 +284,6 @@ void checkMqttConnection() {
       mqtt.subscribe(getTopic("threshold/k_max").c_str());
       mqtt.subscribe(getTopic("sim/npk").c_str());
       mqtt.subscribe(getTopic("sim/moisture").c_str());
-
-      // Sync persisted state back to dashboard
-      mqtt.publish(getTopic("relay/state").c_str(),     valveState ? "ON" : "OFF", true);
-      mqtt.publish(getTopic("mode/state").c_str(),      currentMode.c_str(), true);
-      mqtt.publish(getTopic("threshold/low").c_str(),   String((int)thresholdLow).c_str(), true);
-      mqtt.publish(getTopic("threshold/high").c_str(),  String((int)thresholdHigh).c_str(), true);
-      mqtt.publish(getTopic("threshold/n_min").c_str(), String((int)thresholdNMin).c_str(), true);
-      mqtt.publish(getTopic("threshold/n_max").c_str(), String((int)thresholdNMax).c_str(), true);
-      mqtt.publish(getTopic("threshold/p_min").c_str(), String((int)thresholdPMin).c_str(), true);
-      mqtt.publish(getTopic("threshold/p_max").c_str(), String((int)thresholdPMax).c_str(), true);
-      mqtt.publish(getTopic("threshold/k_min").c_str(), String((int)thresholdKMin).c_str(), true);
-      mqtt.publish(getTopic("threshold/k_max").c_str(), String((int)thresholdKMax).c_str(), true);
     } else {
       Serial.printf("MQTT connect failed, rc=%d\n", mqtt.state());
     }
@@ -308,6 +298,7 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
   msgTemp.reserve(length);
   for (unsigned int i = 0; i < length; i++) msgTemp += (char)payload[i];
   String topicStr = String(topic);
+  Serial.printf("[MQTT RX] %s = %s\n", topic, msgTemp.c_str());
 
   // 1. MANUAL VALVE CONTROL
   if (currentMode == "MANUAL" && !isOfflineFallback) {
