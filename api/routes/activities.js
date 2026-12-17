@@ -3,11 +3,15 @@ import ActivityLog from '../models/ActivityLog.js';
 
 const router = express.Router();
 
-// GET /api/activities - Fetch recent user/system activities for Admin Activity Feed
+// GET /api/activities - Fetch recent user/system activities for Admin Activity Feed & Kit Event Log
 router.get('/', async (req, res) => {
   try {
     const limit = Math.min(parseInt(req.query.limit, 10) || 100, 250);
-    const docs = await ActivityLog.find({}).sort({ createdAt: -1 }).limit(limit).lean();
+    const filter = {};
+    if (req.query.deviceId) {
+      filter.deviceId = String(req.query.deviceId).trim().toUpperCase();
+    }
+    const docs = await ActivityLog.find(filter).sort({ createdAt: -1 }).limit(limit).lean();
     const mapped = docs.map((d) => ({
       id: String(d._id),
       user_id: d.userId,

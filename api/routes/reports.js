@@ -38,15 +38,55 @@ router.get('/water/:kitId', async (req, res) => {
   }
 });
 
+const DAYTIME_SLOTS = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'];
+
 // POST /api/reports/log - Persist a real live ESP32 reading snapshot to MongoDB
+// Scheduled logs run strictly at 08:00, 10:00, 12:00, 14:00, 16:00, 18:00 (no night logging)
 router.post('/log', async (req, res) => {
   try {
-    const { kitId, temperature, humidity, moisture, nitrogen, phosphorus, potassium } = req.body || {};
+    const {
+      kitId, temperature, humidity, moisture, nitrogen, phosphorus, potassium,
+      scheduled = false, timeSlot: requestedSlot
+    } = req.body || {};
     if (!kitId) {
       return res.status(400).json({ error: 'kitId is required' });
     }
+
+    const normalizedKit = String(kitId).trim().toUpperCase();
     const now = new Date();
-    const timeSlot = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+    const defaultSlot = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+    const timeSlot = requestedSlot ? String(requestedSlot).trim() : defaultSlot;
+
+    if (scheduled) {
+      if (!DAYTIME_SLOTS.includes(timeSlot)) {
+        return res.status(200).json({
+          success: true,
+          skipped: true,
+          reason: `Outside daytime fertigation schedule (08:00–18:00 every 2 hours). Slot: ${timeSlot}`,
+        });
+      }
+
+      // Deduplicate: only 1 scheduled log per kit per daytime slot per calendar day
+      const dayStart = new Date(now);
+      dayStart.setHours(0, 0, 0, 0);
+      const dayEnd = new Date(now);
+      dayEnd.setHours(23, 59, 59, 999);
+
+      const existing = await SensorLog.findOne({
+        kitId: normalizedKit,
+        timeSlot,
+        timestamp: { $gte: dayStart, $lte: dayEnd },
+      });
+
+      if (existing) {
+        return res.status(200).json({
+          success: true,
+          skipped: true,
+          reason: `Slot ${timeSlot} already logged today for ${normalizedKit}`,
+          log: existing,
+        });
+      }
+    }
 
     const toNum = (v) => {
       const n = parseFloat(v);
@@ -54,7 +94,7 @@ router.post('/log', async (req, res) => {
     };
 
     const log = await SensorLog.create({
-      kitId: String(kitId).trim().toUpperCase(),
+      kitId: normalizedKit,
       timestamp: now,
       timeSlot,
       temperature: toNum(temperature),

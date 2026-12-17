@@ -110,7 +110,7 @@ export default function ReportsPanel({ kitId }) {
         {loading ? (
           <p>Loading historical data...</p>
         ) : logs.length === 0 ? (
-          <p>No recorded data found for this period. (Note: Data is logged automatically at 6AM, 8AM, 10AM, 12PM, 2PM, 4PM, and 6PM).</p>
+          <p>No recorded data found for this period. (Data is logged automatically every 2 hours during daytime: 08:00, 10:00, 12:00, 14:00, 16:00, and 18:00 — stopped overnight).</p>
         ) : (
           <table className={styles.table}>
             <thead>

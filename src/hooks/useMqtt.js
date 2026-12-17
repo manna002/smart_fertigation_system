@@ -54,7 +54,9 @@ export default function useMqtt(kitId) {
   const markedOnlineRef = useRef(false)
   const prevRelayRef = useRef(null)
   const prevModeRef = useRef(null)
+  const prevThreshRef = useRef({})
   const espOnlineLoggedRef = useRef(false)
+  const lastScheduledSlotRef = useRef('')
 
   const [connected, setConnected]   = useState(false)
   const [sensors,   setSensors]     = useState({
@@ -88,9 +90,10 @@ export default function useMqtt(kitId) {
   const sensorsRef = useRef(sensors)
   sensorsRef.current = sensors
 
-  // Continuously persist real-time ESP32 readings to MongoDB across all dashboard tabs
+  // Scheduled daytime MongoDB logging: strictly at 08:00, 10:00, 12:00, 14:00, 16:00, 18:00 (stops after 18:00)
   useEffect(() => {
     if (!kitId) return
+    const SCHEDULED_HOURS = [8, 10, 12, 14, 16, 18]
     const baseUrl = import.meta.env.PROD
       ? '/api'
       : (import.meta.env.VITE_API_URL || 'http://localhost:5000/api')
@@ -101,16 +104,29 @@ export default function useMqtt(kitId) {
       return Number.isFinite(n) ? n : null
     }
 
-    const saveLiveToDb = async () => {
+    const checkAndSaveScheduledSlot = async () => {
+      const now = new Date()
+      const hr = now.getHours()
+      // Only log during the 6 daytime 2-hour slots (08:00 .. 18:00); stop completely after 18:00
+      if (!SCHEDULED_HOURS.includes(hr)) return
+
+      const dateKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`
+      const timeSlot = `${String(hr).padStart(2, '0')}:00`
+      const slotKey = `${kitId}:${dateKey}:${timeSlot}`
+      if (lastScheduledSlotRef.current === slotKey) return
+
       const s = sensorsRef.current
       const vals = [s.temperature, s.humidity, s.moisture, s.nitrogen, s.phosphorus, s.potassium]
       if (!vals.some((v) => toNum(v) !== null)) return
+
       try {
-        await fetch(`${baseUrl}/reports/log`, {
+        const res = await fetch(`${baseUrl}/reports/log`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             kitId,
+            scheduled: true,
+            timeSlot,
             temperature: toNum(s.temperature) ?? 0,
             humidity: toNum(s.humidity) ?? 0,
             moisture: toNum(s.moisture) ?? 0,
@@ -119,13 +135,16 @@ export default function useMqtt(kitId) {
             potassium: toNum(s.potassium) ?? 0,
           }),
         })
+        if (res.ok) {
+          lastScheduledSlotRef.current = slotKey
+        }
       } catch (err) {
-        console.warn('Auto-log to MongoDB failed:', err)
+        console.warn('Scheduled daytime log to MongoDB failed:', err)
       }
     }
 
-    const firstTimer = setTimeout(saveLiveToDb, 5000)
-    const interval = setInterval(saveLiveToDb, 60000)
+    const firstTimer = setTimeout(checkAndSaveScheduledSlot, 5000)
+    const interval = setInterval(checkAndSaveScheduledSlot, 60000)
     return () => {
       clearTimeout(firstTimer)
       clearInterval(interval)
@@ -159,12 +178,42 @@ export default function useMqtt(kitId) {
     }
   }, [kitId])
 
-  // Load persisted logs when kitId changes
+  // Load persisted logs (localStorage + MongoDB activities) when kitId changes so Client & Admin stay in sync
   useEffect(() => {
     setLogs(loadSavedLogs(kitId))
     prevRelayRef.current = null
     prevModeRef.current = null
+    prevThreshRef.current = {}
     espOnlineLoggedRef.current = false
+    lastScheduledSlotRef.current = ''
+
+    if (!kitId) return
+    const baseUrl = import.meta.env.PROD
+      ? '/api'
+      : (import.meta.env.VITE_API_URL || 'http://localhost:5000/api')
+
+    fetch(`${baseUrl}/activities?deviceId=${encodeURIComponent(kitId)}&limit=40`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((items) => {
+        if (!Array.isArray(items) || items.length === 0) return
+        const mapped = items.map((a) => ({
+          ts: new Date(a.created_at).toLocaleTimeString(),
+          msg: `[${a.action}] ${a.details || a.action}`,
+        }))
+        setLogs((prev) => {
+          const seen = new Set(prev.map((p) => `${p.ts}|${p.msg}`))
+          const merged = [...prev]
+          for (const m of mapped) {
+            const key = `${m.ts}|${m.msg}`
+            if (!seen.has(key)) {
+              seen.add(key)
+              merged.push(m)
+            }
+          }
+          return merged.slice(0, 150)
+        })
+      })
+      .catch(() => {})
   }, [kitId])
 
   useEffect(() => {
@@ -292,29 +341,32 @@ export default function useMqtt(kitId) {
           setCurrentTime(msg)
           break
         case `${base}/threshold/low`:
-          setThreshLow(msg)
-          break
         case `${base}/threshold/high`:
-          setThreshHigh(msg)
-          break
         case `${base}/threshold/n_min`:
-          setThreshNMin(msg)
-          break
         case `${base}/threshold/n_max`:
-          setThreshNMax(msg)
-          break
         case `${base}/threshold/p_min`:
-          setThreshPMin(msg)
-          break
         case `${base}/threshold/p_max`:
-          setThreshPMax(msg)
-          break
         case `${base}/threshold/k_min`:
-          setThreshKMin(msg)
+        case `${base}/threshold/k_max`: {
+          const suffix = topic.slice(base.length + 1)
+          if (suffix === 'threshold/low')   setThreshLow(msg)
+          if (suffix === 'threshold/high')  setThreshHigh(msg)
+          if (suffix === 'threshold/n_min') setThreshNMin(msg)
+          if (suffix === 'threshold/n_max') setThreshNMax(msg)
+          if (suffix === 'threshold/p_min') setThreshPMin(msg)
+          if (suffix === 'threshold/p_max') setThreshPMax(msg)
+          if (suffix === 'threshold/k_min') setThreshKMin(msg)
+          if (suffix === 'threshold/k_max') setThreshKMax(msg)
+
+          if (prevThreshRef.current[suffix] !== undefined && prevThreshRef.current[suffix] !== msg) {
+            const meta = THRESHOLD_LABELS[suffix]
+            if (meta) {
+              addLog(`[Threshold] ${meta.label} set to ${msg}${meta.unit}`)
+            }
+          }
+          prevThreshRef.current[suffix] = msg
           break
-        case `${base}/threshold/k_max`:
-          setThreshKMax(msg)
-          break
+        }
         case `${base}/timers/state`:
           setTimersJson(msg)
           break
@@ -361,6 +413,7 @@ export default function useMqtt(kitId) {
         addLog(`[Command] Mode switched to ${val}`)
       } else if (THRESHOLD_LABELS[suffix]) {
         const meta = THRESHOLD_LABELS[suffix]
+        prevThreshRef.current[suffix] = val
         addLog(`[Threshold] ${meta.label} set to ${val}${meta.unit}`)
       }
     }

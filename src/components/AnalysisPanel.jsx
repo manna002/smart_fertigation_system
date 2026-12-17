@@ -291,9 +291,9 @@ export default function AnalysisPanel({ kitId, liveSensors = null, connected = f
             <p className={styles.subtitle}>
               {preset === 'live'
                 ? (hasLiveReading
-                    ? `Live ESP32 telemetry stream (${liveBuffer.length} samples · auto-logging to DB${lastSavedAt ? ` · last saved ${lastSavedAt}` : ''})`
+                    ? `Live ESP32 telemetry stream (${liveBuffer.length} samples · scheduled DB logs: 08:00–18:00 every 2h${lastSavedAt ? ` · last saved ${lastSavedAt}` : ''})`
                     : `Waiting for live ESP32 readings on ${kitId}...`)
-                : 'Saved MongoDB sensor history for NPK, soil moisture & DHT climate'}
+                : 'Saved MongoDB sensor history (08:00, 10:00, 12:00, 14:00, 16:00, 18:00)'}
             </p>
           </div>
         </div>

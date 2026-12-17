@@ -247,7 +247,7 @@ router.post('/train/:kitId', async (req, res) => {
 
     if (logs.length < 5) {
       return res.status(400).json({
-        error: `Need at least 5 SensorLog records to train (found ${logs.length}). Click "Seed 42 Test Logs" or log live readings first.`,
+        error: `Need at least 5 SensorLog records to train (found ${logs.length}). Keep your ESP32 connected during daytime slots (08:00–18:00) or click "Log Now" in Analysis to collect real readings.`,
       });
     }
 
