@@ -88,15 +88,15 @@ export default function AnalysisPanel({ kitId }) {
     };
   }, [data]);
 
-  // Configuration for 6 individual graphs
+  // Configuration for 6 individual graphs (cohesive emerald & slate palette)
   const chartConfigs = [
     {
       id: 'nitrogen',
       category: 'NUTRIENTS',
       title: 'Nitrogen (N) Concentration',
       unit: 'mg/kg',
-      icon: <FlaskConical size={18} />,
-      color: '#3b82f6',
+      icon: <FlaskConical size={16} />,
+      color: '#15803d',
       dataKey: 'nitrogen',
       stat: stats.nitrogen
     },
@@ -105,8 +105,8 @@ export default function AnalysisPanel({ kitId }) {
       category: 'NUTRIENTS',
       title: 'Phosphorus (P) Concentration',
       unit: 'mg/kg',
-      icon: <Sprout size={18} />,
-      color: '#10b981',
+      icon: <Sprout size={16} />,
+      color: '#0f766e',
       dataKey: 'phosphorus',
       stat: stats.phosphorus
     },
@@ -115,8 +115,8 @@ export default function AnalysisPanel({ kitId }) {
       category: 'NUTRIENTS',
       title: 'Potassium (K) Concentration',
       unit: 'mg/kg',
-      icon: <Sparkles size={18} />,
-      color: '#f59e0b',
+      icon: <Sparkles size={16} />,
+      color: '#166534',
       dataKey: 'potassium',
       stat: stats.potassium
     },
@@ -125,8 +125,8 @@ export default function AnalysisPanel({ kitId }) {
       category: 'CLIMATE',
       title: 'Volumetric Soil Moisture',
       unit: '%',
-      icon: <Droplet size={18} />,
-      color: '#06b6d4',
+      icon: <Droplet size={16} />,
+      color: '#047857',
       dataKey: 'moisture',
       stat: stats.moisture
     },
@@ -135,8 +135,8 @@ export default function AnalysisPanel({ kitId }) {
       category: 'CLIMATE',
       title: 'Ambient Temperature',
       unit: '°C',
-      icon: <Thermometer size={18} />,
-      color: '#ef4444',
+      icon: <Thermometer size={16} />,
+      color: '#334155',
       dataKey: 'temperature',
       stat: stats.temperature
     },
@@ -145,8 +145,8 @@ export default function AnalysisPanel({ kitId }) {
       category: 'CLIMATE',
       title: 'Relative Air Humidity',
       unit: '%',
-      icon: <Droplets size={18} />,
-      color: '#8b5cf6',
+      icon: <Droplets size={16} />,
+      color: '#475569',
       dataKey: 'humidity',
       stat: stats.humidity
     },
