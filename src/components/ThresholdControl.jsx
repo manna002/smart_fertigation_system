@@ -1,7 +1,14 @@
 import { useState, useEffect } from 'react'
-import { Check } from 'lucide-react'
+import { Check, RotateCcw } from 'lucide-react'
 import { logActivity } from '../lib/activityLogger'
 import styles from './ThresholdControl.module.css'
+
+const DEFAULTS = {
+  low: '30', high: '70',
+  nMin: '20', nMax: '50',
+  pMin: '15', pMax: '45',
+  kMin: '25', kMax: '65',
+}
 
 export default function ThresholdControl({
   kitId,
@@ -11,15 +18,16 @@ export default function ThresholdControl({
   threshKMin, threshKMax,
   publish, connected, user, profile
 }) {
-  const [low,  setLow]  = useState(threshLow  || '30')
-  const [high, setHigh] = useState(threshHigh || '70')
-  const [nMin, setNMin] = useState(threshNMin || '20')
-  const [nMax, setNMax] = useState(threshNMax || '50')
-  const [pMin, setPMin] = useState(threshPMin || '15')
-  const [pMax, setPMax] = useState(threshPMax || '45')
-  const [kMin, setKMin] = useState(threshKMin || '25')
-  const [kMax, setKMax] = useState(threshKMax || '65')
+  const [low,  setLow]  = useState(threshLow  || DEFAULTS.low)
+  const [high, setHigh] = useState(threshHigh || DEFAULTS.high)
+  const [nMin, setNMin] = useState(threshNMin || DEFAULTS.nMin)
+  const [nMax, setNMax] = useState(threshNMax || DEFAULTS.nMax)
+  const [pMin, setPMin] = useState(threshPMin || DEFAULTS.pMin)
+  const [pMax, setPMax] = useState(threshPMax || DEFAULTS.pMax)
+  const [kMin, setKMin] = useState(threshKMin || DEFAULTS.kMin)
+  const [kMax, setKMax] = useState(threshKMax || DEFAULTS.kMax)
   const [err,  setErr]  = useState('')
+  const [savedMsg, setSavedMsg] = useState('')
 
   useEffect(() => { if (threshLow)  setLow(String(threshLow)) },   [threshLow])
   useEffect(() => { if (threshHigh) setHigh(String(threshHigh)) }, [threshHigh])
@@ -30,14 +38,14 @@ export default function ThresholdControl({
   useEffect(() => { if (threshKMin) setKMin(String(threshKMin)) }, [threshKMin])
   useEffect(() => { if (threshKMax) setKMax(String(threshKMax)) }, [threshKMax])
 
-  function apply() {
+  function sendThresholds(vals, label = 'Thresholds applied') {
     if (!kitId) return
 
-    const lo = parseInt(low, 10)
-    const hi = parseInt(high, 10)
-    const nLo = parseInt(nMin, 10), nHi = parseInt(nMax, 10)
-    const pLo = parseInt(pMin, 10), pHi = parseInt(pMax, 10)
-    const kLo = parseInt(kMin, 10), kHi = parseInt(kMax, 10)
+    const lo = parseInt(vals.low, 10)
+    const hi = parseInt(vals.high, 10)
+    const nLo = parseInt(vals.nMin, 10), nHi = parseInt(vals.nMax, 10)
+    const pLo = parseInt(vals.pMin, 10), pHi = parseInt(vals.pMax, 10)
+    const kLo = parseInt(vals.kMin, 10), kHi = parseInt(vals.kMax, 10)
 
     if ([lo, hi, nLo, nHi, pLo, pHi, kLo, kHi].some(Number.isNaN)) {
       setErr('Enter valid numbers')
@@ -68,13 +76,28 @@ export default function ThresholdControl({
     publish(`${kitId}/threshold/k_min`, String(kLo))
     publish(`${kitId}/threshold/k_max`, String(kHi))
 
-    if (user) {
-      logActivity(
-        user.id, user.email, 'THRESHOLD_SET',
-        `Thresholds: Moist=${lo}-${hi}%, N=${nLo}-${nHi}, P=${pLo}-${pHi}, K=${kLo}-${kHi} mg/kg`,
-        profile?.device_id || kitId
-      )
-    }
+    logActivity(
+      user?.id || user?._id || '',
+      user?.email || profile?.email || 'operator',
+      'THRESHOLD_SET',
+      `Thresholds: Moist=${lo}-${hi}%, N=${nLo}-${nHi}, P=${pLo}-${pHi}, K=${kLo}-${kHi} mg/kg`,
+      profile?.device_id || kitId
+    )
+
+    setSavedMsg(label)
+    setTimeout(() => setSavedMsg(''), 3000)
+  }
+
+  function apply() {
+    sendThresholds({ low, high, nMin, nMax, pMin, pMax, kMin, kMax }, 'Thresholds applied & saved to ESP32')
+  }
+
+  function resetDefaults() {
+    setLow(DEFAULTS.low);   setHigh(DEFAULTS.high)
+    setNMin(DEFAULTS.nMin); setNMax(DEFAULTS.nMax)
+    setPMin(DEFAULTS.pMin); setPMax(DEFAULTS.pMax)
+    setKMin(DEFAULTS.kMin); setKMax(DEFAULTS.kMax)
+    sendThresholds(DEFAULTS, 'Thresholds reset to defaults')
   }
 
   return (
@@ -229,14 +252,45 @@ export default function ThresholdControl({
       </div>
 
       {err && <div className={styles.err}>{err}</div>}
+      {savedMsg && (
+        <div style={{ color: 'var(--green)', fontSize: '0.84rem', fontWeight: 600, marginBottom: '10px', textAlign: 'center' }}>
+          <Check size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />
+          {savedMsg}
+        </div>
+      )}
 
-      <button
-        className={styles.applyBtn}
-        onClick={apply}
-        disabled={!connected}
-      >
-        <Check size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '6px' }} /> Apply Thresholds
-      </button>
+      <div style={{ display: 'flex', gap: '10px' }}>
+        <button
+          className={styles.applyBtn}
+          onClick={apply}
+          disabled={!connected}
+          style={{ flex: 1 }}
+        >
+          <Check size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '6px' }} /> Apply Thresholds
+        </button>
+        <button
+          type="button"
+          onClick={resetDefaults}
+          disabled={!connected}
+          title="Reset all thresholds to factory defaults (Moist 30-70%, N 20-50, P 15-45, K 25-65)"
+          style={{
+            background: 'transparent',
+            border: '1px solid var(--border)',
+            borderRadius: '8px',
+            padding: '10px 14px',
+            color: 'var(--text-muted)',
+            fontSize: '0.85rem',
+            fontWeight: 600,
+            cursor: connected ? 'pointer' : 'not-allowed',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            opacity: connected ? 1 : 0.5,
+          }}
+        >
+          <RotateCcw size={15} /> Reset
+        </button>
+      </div>
     </div>
   )
 }

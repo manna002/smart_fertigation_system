@@ -27,12 +27,14 @@ import kitRoutes from './routes/kits.js';
 import userRoutes from './routes/users.js';
 import reportRoutes from './routes/reports.js';
 import mlRoutes from './routes/ml.js';
+import activityRoutes from './routes/activities.js';
 
 app.use('/api/auth', authRoutes);
 app.use('/api/kits', kitRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/ml', mlRoutes);
+app.use('/api/activities', activityRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

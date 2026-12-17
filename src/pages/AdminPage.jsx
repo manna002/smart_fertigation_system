@@ -36,10 +36,24 @@ export default function AdminPage() {
     fetchUsers();
   }, []);
 
-  // Fetch activities (Dummy data for now since Supabase is removed)
+  // Fetch activities from MongoDB (/api/activities)
   useEffect(() => {
-    setActivities([]);
-    setLoadingActivities(false);
+    async function fetchActivities() {
+      try {
+        const baseUrl = import.meta.env.PROD ? '/api' : (import.meta.env.VITE_API_URL || 'http://localhost:5000/api');
+        const res = await fetch(`${baseUrl}/activities?limit=100`);
+        if (res.ok) {
+          const data = await res.json();
+          setActivities(Array.isArray(data) ? data : []);
+        }
+      } catch (err) {
+        console.error('Error fetching activities:', err);
+      }
+      setLoadingActivities(false);
+    }
+    fetchActivities();
+    const timer = setInterval(fetchActivities, 10000);
+    return () => clearInterval(timer);
   }, []);
 
   // Compute stats
